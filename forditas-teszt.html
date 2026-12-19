@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11181a">
+<title>GTA Hungarian Dub – helyi fordító</title>
+<style>
+:root{color-scheme:dark;--bg:#11181a;--panel:#1a2426;--line:#334447;--fg:#eef6f4;--muted:#a9bcba;--green:#82e6b1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 30px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}a{color:var(--green)}header a{font-size:13px;text-decoration:none}
+.kicker{font-size:12px;letter-spacing:.07em;color:var(--green);font-weight:700}h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:7px 0 8px}h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}.muted{color:var(--muted);font-size:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:16px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.label{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.03em}.pill{border-radius:20px;padding:5px 10px;font-size:12px;line-height:1.25;background:#293c3b;color:#b5edc7;max-width:100%}.pill.off{background:#363e3e;color:#b6c1be}
+button,select{min-height:48px;font:inherit;border:1px solid #536a69;border-radius:12px;padding:11px 14px;background:#283b3c;color:var(--fg);cursor:pointer}button:disabled,select:disabled{opacity:.42;cursor:default}button.primary{background:var(--green);color:#0e2e21;border-color:var(--green);font-weight:700}button.full{width:100%;margin-top:12px}button.small{font-size:13px;min-height:40px;padding:8px 11px}button:active:not(:disabled){filter:brightness(.88)}
+progress{width:100%;height:13px;accent-color:var(--green);display:block;margin:10px 0}textarea{width:100%;min-height:105px;resize:vertical;font:inherit;font-size:18px;color:var(--fg);background:#101819;border:1px solid #536a69;border-radius:12px;padding:13px;margin:6px 0 8px}textarea:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:12px 0 4px}select{width:100%}.result{font-size:21px;line-height:1.4;min-height:64px;color:var(--green);white-space:pre-wrap;overflow-wrap:anywhere;margin:11px 0 8px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.metric{border-top:1px solid var(--line);padding-top:12px}.value{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}.error{color:#ffb6ad;overflow-wrap:anywhere}.samples{display:flex;gap:7px;flex-wrap:wrap}.sample{font-size:12px}.footer{margin-top:18px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span class="kicker">GTA HUNGARIAN DUB</span><a href="./">Vissza a kamerához</a></header>
+<h1>Helyi fordító</h1>
+<p class="muted">Angol → magyar · OPUS-MT · tesztverzió 0.2</p>
+<section class="card" aria-labelledby="modelHeading">
+<div class="row"><h2 id="modelHeading">Fordítómotor</h2><span class="pill off" id="state">Nincs betöltve</span></div>
+<p class="muted">Az első betöltéskor a böngésző letölti az AI-modellt és a futtatáshoz szükséges fájlokat. Használj Wi-Fi-t, tartsd nyitva az oldalt.</p>
+<progress id="progress" max="100" hidden aria-label="Betöltési folyamat"></progress>
+<p id="status" role="status" aria-live="polite">A fordításhoz nem kell API-kulcs vagy előfizetés.</p>
+<button class="primary full" id="load">Fordítómotor betöltése</button>
+<button class="full" id="reset" hidden>Motor újraindítása</button>
+<p class="muted" id="error" role="alert" hidden></p>
+</section>
+<section class="card" aria-labelledby="translateHeading">
+<h2 id="translateHeading">Próbafordítás</h2>
+<label for="source">Angol szöveg</label>
+<textarea id="source" maxlength="400" spellcheck="false">Come on, we need to get out of here.</textarea>
+<div class="samples" aria-label="Próbamondatok">
+<button class="small sample" data-text="Come on, we need to get out of here.">Párbeszéd 1</button>
+<button class="small sample" data-text="Keep your head down and follow me.">Párbeszéd 2</button>
+<button class="small sample" data-text="What the hell are you talking about?">Szleng</button>
+</div>
+<button class="primary full" id="translate" disabled>Fordítás magyarra</button>
+<label>Magyar fordítás</label>
+<div class="result" id="result" aria-live="polite">—</div>
+<div class="metrics">
+<div class="metric"><div class="label">Fordítási idő</div><div class="value" id="elapsed">—</div></div>
+<div class="metric"><div class="label">Hálózati állapot</div><div class="value" id="network">—</div></div>
+</div>
+<label for="voice">Magyar hang a telefonon</label>
+<select id="voice"><option value="">Alapértelmezett magyar hang</option></select>
+<button class="full" id="speak" disabled>Magyar fordítás lejátszása</button>
+<p class="muted" id="speechStatus" role="status"></p>
+</section>
+<section class="card">
+<h2>Internet nélküli ellenőrzés</h2>
+<p class="muted">Ha a motor betöltődött és az első fordítás sikerült, ne zárd be az oldalt. Kapcsold ki a Wi-Fi-t és a mobiladatot, írj be egy új angol mondatot, majd fordítsd le. A már betöltött modellnek helyben kell működnie.</p>
+</section>
+<p class="footer">Modell: Helsinki-NLP/opus-mt-en-hu (Xenova ONNX-változat) · Transformers.js. A modell gyorsítótára később kiürülhet; ilyen esetben internet szükséges az újraletöltéshez. A teszt nem kér kameraengedélyt és nem küld elküldésre szöveget egy fordítási API-nak.</p>
+</main>
+<script type="text/plain" id="workerSource">
+let translator=null, loading=false, translating=false;
+const send=(kind, data={})=>self.postMessage({kind,...data});
+self.onmessage=async({data})=>{
+ if(data.kind==="load" && !loading && !translator){
+  loading=true;
+  try{
+   send("status",{message:"Futtatókörnyezet betöltése…"});
+   const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+   env.allowLocalModels=false;
+   env.useBrowserCache=true;
+   env.backends.onnx.wasm.numThreads=1;
+   env.backends.onnx.wasm.proxy=false;
+   const files=new Map();
+   translator=await pipeline("translation","Xenova/opus-mt-en-hu",{
+     device:"wasm",dtype:"q8",
+     progress_callback:(info)=>{
+       if(info.file && (info.status==="progress"||info.status==="done")){
+         const last=files.get(info.file)||{};
+         files.set(info.file,{
+           loaded:info.status==="done"?(info.total||last.total||0):(info.loaded||0),
+           total:info.total||last.total||0
+         });
+       }
+       if(info.status==="progress" && typeof info.progress==="number"){
+         send("progress",{file:info.file||"modell",progress:Math.max(0,Math.min(100,info.progress))});
+       }else if(info.status==="done"){
+         send("status",{message:"Fájl elkészült: "+(info.file||"modell")+" — további fájlok vagy inicializálás következhet."});
+       }
+     }
+   });
+   send("ready");
+  }catch(e){translator=null;send("error",{stage:"load",message:e?.message||String(e)});}
+  finally{loading=false;}
+ }else if(data.kind==="translate" && translator && !translating){
+  translating=true;
+  try{
+   const begin=performance.now();
+   const out=await translator(String(data.text),{max_new_tokens:128,num_beams:1,do_sample:false});
+   const result=out?.[0]?.translation_text;
+   if(typeof result!=="string"||!result.trim()) throw new Error("A modell nem adott olvasható fordítást.");
+   send("translation",{text:result.trim(),elapsed:performance.now()-begin});
+  }catch(e){send("error",{stage:"translate",message:e?.message||String(e)});}
+  finally{translating=false;}
+ }
+};
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let worker=null, workerURL=null, ready=false, busy=false, result="", voices=[];
+const status=t=>{$("status").textContent=t};
+function state(t,active=false){$("state").textContent=t;$("state").classList.toggle("off",!active)}
+function update(){ $("load").disabled=!!worker; $("translate").disabled=!ready||busy||!$("source").value.trim(); $("reset").hidden=!worker; $("reset").disabled=false; $("speak").disabled=!result||!("speechSynthesis" in window); }
+function stop(){
+ if(worker)worker.terminate();
+ if(workerURL)URL.revokeObjectURL(workerURL);
+ worker=null;workerURL=null;ready=false;busy=false;
+ $("progress").hidden=true;$("progress").removeAttribute("value"); state("Nincs betöltve");update();
+}
+function showError(message,stage){
+ $("error").hidden=false;$("error").className="error";$("error").textContent=message;
+ if(stage==="load"){stop();state("Betöltési hiba");status("A modell nem indult el. Ellenőrizd a kapcsolatot és próbáld újra.");}
+ else{busy=false;state("Betöltve",true);status("A fordítás nem sikerült. Próbálj rövidebb mondatot.");update();}
+}
+$("load").onclick=()=>{
+ if(worker)return;
+ $("error").hidden=true;state("Betöltés…");status("Futtatókörnyezet indítása…");
+ $("progress").hidden=false;$("progress").removeAttribute("value");
+ try{
+  workerURL=URL.createObjectURL(new Blob([$("workerSource").textContent],{type:"text/javascript"}));
+  worker=new Worker(workerURL,{type:"module"});
+  worker.onerror=e=>showError(e.message||"Nem sikerült elindítani a böngésző háttérfolyamatát.","load");
+  worker.onmessage=({data})=>{
+   switch(data.kind){
+    case "status":status(data.message);$("progress").removeAttribute("value");break;
+    case "progress":$("progress").value=data.progress;status(data.file+" – "+Math.round(data.progress)+"% (aktuális fájl)");break;
+    case "ready":ready=true;busy=false;state("Betöltve",true);status("A modell készen áll. Most már fordíthatsz.");$("progress").hidden=true;update();break;
+    case "translation":busy=false;result=data.text;$("result").textContent=result;$("elapsed").textContent=(data.elapsed/1000).toFixed(2).replace(".",",")+" mp";status("Fordítás elkészült a készüléken.");state("Betöltve",true);update();break;
+    case "error":showError(data.message,data.stage);break;
+   }
+  };
+  worker.postMessage({kind:"load"});update();
+ }catch(e){showError(e.message,"load");}
+};
+$("reset").onclick=()=>{stop();$("error").hidden=true;status("Motor leállítva. Újratölthető; a meglévő böngészőcache megmarad, ha elérhető.");};
+$("translate").onclick=()=>{
+ const text=$("source").value.trim();
+ if(!worker||!ready||busy||!text)return;
+ busy=true;result="";$("error").hidden=true;$("result").textContent="Fordítás folyamatban…";$("elapsed").textContent="—";state("Fordítás…",true);status("A modell helyben dolgozik.");update();
+ worker.postMessage({kind:"translate",text});
+};
+$("source").addEventListener("input",update);
+document.querySelectorAll(".sample").forEach(button=>button.onclick=()=>{$("source").value=button.dataset.text;update();});
+function setNetwork(){$("network").textContent=navigator.onLine?"Online":"Offline";}
+window.addEventListener("online",setNetwork);window.addEventListener("offline",setNetwork);setNetwork();
+function loadVoices(){
+ if(!("speechSynthesis" in window))return;
+ const prev=$("voice").value;
+ voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("hu"));
+ $("voice").replaceChildren(new Option("Alapértelmezett magyar hang",""));
+ voices.forEach((v,i)=>$("voice").add(new Option(v.name+" ("+v.lang+")"+(v.localService?" · helyi":"")+" #"+(i+1),String(i))));
+ if(prev!==""&&Number(prev)<voices.length)$("voice").value=prev;
+}
+if("speechSynthesis" in window){
+ loadVoices();speechSynthesis.addEventListener("voiceschanged",loadVoices);
+ $("speak").onclick=()=>{
+  if(!result)return;
+  speechSynthesis.cancel();speechSynthesis.resume();
+  const u=new SpeechSynthesisUtterance(result);u.lang="hu-HU";
+  if($("voice").value!==""){const v=voices[Number($("voice").value)];if(v)u.voice=v;}
+  u.onstart=()=>{$("speechStatus").textContent="Lejátszás…"};
+  u.onend=()=>{$("speechStatus").textContent="Lejátszás befejezve."};
+  u.onerror=e=>{$("speechStatus").textContent="Hanghiba: "+e.error+". Ellenőrizd a néma módot és a hangbeállításokat."};
+  $("speechStatus").textContent="Hang indítása…";speechSynthesis.speak(u);
+ };
+}
+window.addEventListener("pagehide",e=>{if(!e.persisted){stop();if("speechSynthesis" in window)speechSynthesis.cancel();}});
+update();
+</script>
+</body>
+</html>
