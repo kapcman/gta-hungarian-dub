@@ -18,7 +18,7 @@ jobs:
           npm install @mintplex-labs/piper-tts-web esbuild
           npm ls onnxruntime-web
           printf 'export * from "@mintplex-labs/piper-tts-web";\nexport * as ort from "onnxruntime-web";\n' > entry.js
-          npx esbuild entry.js --bundle --platform=browser --format=esm --outfile="$GITHUB_WORKSPACE/piper-local/piper.mjs" --loader:.wasm=file --loader:.onnx=file --asset-names='[name]'
+          npx esbuild entry.js --bundle --platform=browser --external:fs --external:path --format=esm --outfile="$GITHUB_WORKSPACE/piper-local/piper.mjs" --loader:.wasm=file --loader:.onnx=file --asset-names='[name]'
           find node_modules/onnxruntime-web/dist -maxdepth 1 -type f \( -name '*.wasm' -o -name '*.mjs' \) -exec cp {} "$GITHUB_WORKSPACE/piper-local/" \;
           cp package-lock.json "$GITHUB_WORKSPACE/piper-local/package-lock.json"
       - name: Publish files
