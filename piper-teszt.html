@@ -50,7 +50,7 @@ $('go').onclick = async () => {
 
     $('status').textContent = 'Piper betöltése…';
 
-    const t = await import('./piper-local/piper.mjs');
+    const t = await import('./piper-local/piper.mjs?v=12');
 
     t.ort.env.wasm.numThreads = 1;
     t.ort.env.wasm.proxy = false;
