@@ -1,0 +1,30 @@
+name: Piper local build
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and bundle
+        run: |
+          mkdir -p "$RUNNER_TEMP/piper-build" piper-local
+          cd "$RUNNER_TEMP/piper-build"
+          npm init -y
+          npm install @mintplex-labs/piper-tts-web esbuild
+          npm ls onnxruntime-web
+          printf 'export * from "@mintplex-labs/piper-tts-web";\nexport * as ort from "onnxruntime-web";\n' > entry.js
+          npx esbuild entry.js --bundle --platform=browser --format=esm --outfile="$GITHUB_WORKSPACE/piper-local/piper.mjs" --loader:.wasm=file --loader:.onnx=file --asset-names='[name]'
+          find node_modules/onnxruntime-web/dist -maxdepth 1 -type f \( -name '*.wasm' -o -name '*.mjs' \) -exec cp {} "$GITHUB_WORKSPACE/piper-local/" \;
+          cp package-lock.json "$GITHUB_WORKSPACE/piper-local/package-lock.json"
+      - name: Publish files
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add piper-local
+          git commit -m 'Build local Piper runtime' || exit 0
+          git push
