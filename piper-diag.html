@@ -1,0 +1,54 @@
+
+<!doctype html>
+<html lang="hu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piper diagnosztika</title>
+<style>
+body{background:#141c20;color:#eee;font:18px system-ui;padding:20px}
+button{background:#a0e5be;padding:16px;width:100%;border:0;border-radius:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<h1>Piper diagnosztika</h1>
+<button id="go">Ellenőrzés indítása</button>
+<pre id="log"></pre>
+<script type="module">
+const log = document.getElementById('log');
+const add = s => log.textContent += s + '\n\n';
+document.getElementById('go').onclick = async () => {
+  log.textContent = '';
+  const base = new URL('./piper-local/', location.href);
+  const js = new URL('ort-wasm-simd-threaded.mjs', base);
+  const wasm = new URL('ort-wasm-simd-threaded.wasm', base);
+
+  for (const url of [js, wasm]) {
+    try {
+      const r = await fetch(url, {method:'HEAD',cache:'no-store'});
+      add(url.pathname.split('/').pop());
+      add('HTTP: '+r.status);
+      add('MIME: '+r.headers.get('content-type'));
+    } catch(e) { add(String(e)); }
+  }
+
+  add('WebAssembly: '+typeof WebAssembly);
+  add('SharedArrayBuffer: '+typeof SharedArrayBuffer);
+  add('Cross-origin isolated: '+crossOriginIsolated);
+
+  try {
+    await import(js.href);
+    add('JavaScript import: OK');
+  } catch(e) {
+    add('JavaScript import HIBA: '+String(e));
+  }
+
+  try {
+    const r = await fetch(wasm);
+    await WebAssembly.compile(await r.arrayBuffer());
+    add('WASM fordítás: OK');
+  } catch(e) {
+    add('WASM HIBA: '+String(e));
+  }
+  add('Diagnosztika befejezve.');
+};
+</script>
+</html>
