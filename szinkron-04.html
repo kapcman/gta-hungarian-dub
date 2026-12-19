@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11181a">
+<title>GTA Hungarian Dub – élő szinkron</title>
+<style>
+:root{color-scheme:dark;--bg:#11181a;--panel:#1a2426;--line:#334447;--fg:#eef6f4;--muted:#a9bcba;--green:#82e6b1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}a{color:var(--green)}header a{font-size:13px;text-decoration:none}.kicker{font-size:12px;letter-spacing:.07em;color:var(--green);font-weight:700}h1{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:7px 0 8px}h2{font-size:17px;margin:0 0 10px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:14px}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.spread{justify-content:space-between}.label{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.03em}.pill{border-radius:20px;padding:5px 10px;font-size:12px;line-height:1.25;background:#293c3b;color:#b5edc7}.pill.off{background:#363e3e;color:#b6c1be}
+button,select{min-height:46px;font:inherit;border:1px solid #536a69;border-radius:12px;padding:11px 13px;background:#283b3c;color:var(--fg);cursor:pointer}button:disabled,select:disabled{opacity:.42;cursor:default}button.primary{background:var(--green);color:#0e2e21;border-color:var(--green);font-weight:700}button.full{width:100%;margin-top:10px}button.small{font-size:13px;min-height:40px;padding:8px 11px}button:active:not(:disabled){filter:brightness(.88)}button.danger{border-color:#a86f68;color:#ffd2cc}progress{width:100%;height:13px;accent-color:var(--green);display:block;margin:10px 0}textarea{width:100%;min-height:81px;resize:vertical;font:inherit;color:var(--fg);background:#101819;border:1px solid #536a69;border-radius:12px;padding:11px;margin:6px 0 8px}textarea:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:12px 0 4px}select,input[type=range]{width:100%}input[type=range],input[type=checkbox]{accent-color:var(--green)}input[type=checkbox]{width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle}.check{display:flex;align-items:center;margin-top:10px}.result{font-size:21px;line-height:1.4;min-height:40px;color:var(--green);white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.original{font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;min-height:28px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}.metric{border-top:1px solid var(--line);padding-top:10px}.value{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}.error{color:#ffb6ad;overflow-wrap:anywhere}.stage{position:relative;background:#050908;border-radius:12px;overflow:hidden;min-height:140px}.stage video{display:block;width:100%;height:auto}.placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}.crop{position:absolute;border:2px solid var(--green);box-shadow:0 0 0 999px #0005;border-radius:3px;pointer-events:none}.crop span{position:absolute;top:0;left:0;background:var(--green);color:#0e2e21;padding:1px 5px;font-size:11px;font-weight:700}.footer{margin-top:18px;font-size:12px;color:var(--muted)}details summary{cursor:pointer;color:var(--fg);font-size:15px;font-weight:650}summary::marker{color:var(--green)}.history{display:grid;gap:10px;margin-top:12px}.entry{border-top:1px solid var(--line);padding:10px 0 0;overflow-wrap:anywhere}.entry strong{color:var(--green);font-size:13px}.entry p{margin:4px 0} [hidden]{display:none!important}
+</style>
+<style>.engine-frame{width:1px;height:1px;border:0;position:fixed;top:0;left:-100px;opacity:0;pointer-events:none}.engine main{display:none}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}</style></head>
+<body>
+<main>
+<header><span class="kicker">GTA HUNGARIAN DUB</span><a href="forditas-teszt.html">Fordítóteszt</a></header>
+<h1>Élő magyar szinkron</h1>
+<p class="muted">0.4 · Helyi felismerés, fordítás és magyar hang</p>
+<section class="card">
+<div class="row spread"><h2>Felismerés és fordítás</h2><span class="pill off" id="engineState">Nincs betöltve</span></div>
+<p class="muted">Első használatkor töltsd be az OCR- és OPUS-MT-motort Wi-Fi-n. Utána tartsd nyitva az oldalt.</p>
+<progress id="progress" max="100" hidden aria-label="Aktuális fájl betöltése"></progress>
+<p id="engineStatus" role="status" aria-live="polite">A motorok a telefonon futnak.</p>
+<button class="primary full" id="load">Motorok betöltése</button>
+<p id="engineError" class="error" role="alert" hidden></p>
+</section>
+<section class="card">
+<div class="row spread"><h2>Kamera</h2><span class="pill off" id="camState">Kikapcsolva</span></div>
+<div class="stage" id="stage">
+<video id="video" playsinline muted></video>
+<div class="placeholder" id="placeholder">Irányítsd a kamerát a TV felirataira.</div>
+<div class="crop" id="crop" hidden><span>Feliratkeret</span></div>
+</div>
+<div class="row" style="margin-top:10px">
+<button id="camera">Kamera indítása</button><button id="cameraStop" disabled>Kamera leállítása</button>
+</div>
+<details style="margin-top:14px">
+<summary>Feliratkeret beállítása</summary>
+<label for="cropTop">Keret teteje: <span id="topValue"></span></label>
+<input id="cropTop" type="range" min="0" max="90" value="60">
+<label for="cropHeight">Keret magassága: <span id="heightValue"></span></label>
+<input id="cropHeight" type="range" min="10" max="100" value="35">
+<label for="cropInset">Oldalsó margó: <span id="insetValue"></span></label>
+<input id="cropInset" type="range" min="0" max="35" value="5">
+<p class="muted">Állítsd úgy a keretet, hogy a teljes felirat és karakternév belül legyen, a játék többi része pedig kívül.</p>
+<label class="check"><input id="gray" type="checkbox"> Szürkeárnyalatos felismerés</label>
+<label class="check"><input id="stableOCR" type="checkbox" checked> Két egymást követő felirat ellenőrzése</label>
+<label for="confidence">OCR minőségi küszöb: <span id="confidenceValue">75</span>%</label><input id="confidence" type="range" min="20" max="85" step="5" value="75">
+</details>
+<p id="camError" class="error" role="alert" hidden></p>
+</section>
+<section class="card">
+<div class="row spread"><h2>Szinkron</h2><span class="pill off" id="syncState">Várakozás</span></div>
+<button class="primary full" id="start" disabled>Élő szinkron indítása</button>
+<div class="row" style="margin-top:9px">
+<button id="stop" class="danger" disabled>Leállítás</button><button id="scan" disabled>Egy felirat beolvasása</button>
+</div>
+<label for="ttsEngine">Hangmotor</label><select id="ttsEngine"><option value="system">iPhone magyar hang – gyors</option><option value="piper">Saját Piper – Imre, Anna, Berta</option></select>
+<label class="check"><input id="autoSpeak" type="checkbox" checked> Automatikus magyar felolvasás</label>
+<label class="check"><input id="finishSpeech" type="checkbox" checked> Előző mondat befejezése (legfeljebb 1 várakozó mondat)</label>
+<p id="syncStatus" role="status" aria-live="polite">A motorok és a kamera elindítása után kezdhető.</p>
+<div class="label" style="margin-top:14px">BESZÉLŐ</div><div id="speaker" style="font-weight:700">—</div>
+<div class="label" style="margin-top:10px">FELISMERT ANGOL FELIRAT</div><div class="original" id="english">—</div>
+<div class="label" style="margin-top:10px">MAGYAR FORDÍTÁS</div><div class="result" id="hungarian" aria-live="polite">—</div>
+<button class="full" id="replay" disabled>Magyar mondat újrajátszása</button>
+<div class="metrics">
+<div class="metric"><div class="label">OCR</div><div class="value" id="ocrTime">—</div></div>
+<div class="metric"><div class="label">Fordítás</div><div class="value" id="translateTime">—</div></div>
+<div class="metric"><div class="label">Szöveg kész</div><div class="value" id="totalTime">—</div></div>
+<div class="metric"><div class="label">Első olvasástól hangig</div><div class="value" id="speechTime">—</div></div>
+</div>
+<p id="speechStatus" class="muted" role="status"></p>
+</section>
+<section class="card">
+<h2>Karakterhangok</h2>
+<p class="muted">A felismert karakterhez tartósan beállíthatod a hangot. Az iPhone módban elérhető magyar rendszerhangok használhatók. A Piper módban Imre, Anna és Berta közül választhatsz; a két csúszka a Piper lejátszásánál együtt változtatja a sebességet és a hangmagasságot.</p>
+<label for="character">Karakter</label><select id="character"></select>
+<label for="voice">Magyar hang</label><select id="voice"></select>
+<label for="pitch">Hangmagasság: <span id="pitchValue"></span></label><input id="pitch" type="range" min=".65" max="1.4" step=".05" value="1">
+<label for="rate">Beszédsebesség: <span id="rateValue"></span></label><input id="rate" type="range" min=".75" max="1.3" step=".05" value="1">
+<button class="full" id="voiceTest">Kiválasztott karakter hangpróbája</button><label><input type="checkbox" id="fallbackVoice" checked> Tünde tartalékhang használata Piper-hiba esetén</label><p id="voiceStatus" role="status" aria-live="polite">Hangpróba: várakozás.</p><audio id="voiceAudio" controls hidden style="width:100%"></audio><script>window.addEventListener("error",function(e){document.getElementById("voiceStatus").textContent="Programhiba: "+e.message;});window.addEventListener("unhandledrejection",function(e){document.getElementById("voiceStatus").textContent="Hiba: "+String(e.reason);});</script>
+</section>
+<section class="card">
+<details>
+<summary>Kézi szöveges próba</summary>
+<p class="muted">A kamerától függetlenül ellenőrizheted a fordítást és a karakter felismerését. Írd a nevet a mondat elé kettősponttal.</p>
+<textarea id="manual" maxlength="400">Jason: Come on, we need to get out of here.</textarea>
+<button class="full" id="manualTranslate" disabled>Fordítás és felolvasás</button>
+</details>
+</section>
+<section class="card">
+<details><summary>Utolsó 8 feldolgozott felirat</summary><div class="history" id="history"><p class="muted">Még nincs feldolgozott felirat.</p></div><button class="full" id="clearHistory">Előzmények törlése</button></details>
+</section>
+<p class="footer">A kamerakép, a felismert felirat és a fordítás helyben kerül feldolgozásra az OCR (Tesseract.js) és OPUS-MT (Transformers.js) segítségével. A modellfájlok gyorsítótára kiürülhet. Az iPhone böngészőjének a szinkron alatt előtérben kell maradnia. A gyors alapértelmezett hang az iPhone magyar rendszerhangja. A Piper a saját tárhelyedre korábban telepített motorral fut. Első betöltéskor vagy törölt gyorsítótár esetén internet szükséges.</p>
+</main>
+<script type="text/plain" id="workerSource">
+let translator=null, loading=false, translating=false;
+const send=(kind, data={})=>self.postMessage({kind,...data});
+self.onmessage=async({data})=>{
+ if(data.kind==="load" && !loading && !translator){
+  loading=true;
+  try{
+   send("status",{message:"Futtatókörnyezet betöltése…"});
+   const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+   env.allowLocalModels=false;
+   env.useBrowserCache=true;
+   env.backends.onnx.wasm.numThreads=1;
+   env.backends.onnx.wasm.proxy=false;
+   const files=new Map();
+   translator=await pipeline("translation","Xenova/opus-mt-en-hu",{
+     device:"wasm",dtype:"q8",
+     progress_callback:(info)=>{
+       if(info.file && (info.status==="progress"||info.status==="done")){
+         const last=files.get(info.file)||{};
+         files.set(info.file,{
+           loaded:info.status==="done"?(info.total||last.total||0):(info.loaded||0),
+           total:info.total||last.total||0
+         });
+       }
+       if(info.status==="progress" && typeof info.progress==="number"){
+         send("progress",{file:info.file||"modell",progress:Math.max(0,Math.min(100,info.progress))});
+       }else if(info.status==="done"){
+         send("status",{message:"Fájl elkészült: "+(info.file||"modell")+" — további fájlok vagy inicializálás következhet."});
+       }
+     }
+   });
+   send("ready");
+  }catch(e){translator=null;send("error",{stage:"load",message:e?.message||String(e)});}
+  finally{loading=false;}
+ }else if(data.kind==="translate" && translator && !translating){
+  translating=true;
+  try{
+   const begin=performance.now();
+   const out=await translator(String(data.text),{max_new_tokens:128,num_beams:1,do_sample:false});
+   const result=out?.[0]?.translation_text;
+   if(typeof result!=="string"||!result.trim()) throw new Error("A modell nem adott olvasható fordítást.");
+   send("translation",{text:result.trim(),elapsed:performance.now()-begin});
+  }catch(e){send("error",{stage:"translate",message:e?.message||String(e)});}
+  finally{translating=false;}
+ }
+};
+</script>
+<script>
+"use strict";
+const childVoice=new URLSearchParams(location.search).get("_piper04");
+if(childVoice&&window.parent!==window){
+ document.documentElement.classList.add("engine");
+ const valid=["hu_HU-imre-medium","hu_HU-anna-medium","hu_HU-berta-medium"];
+ const report=(type,data={})=>window.parent.postMessage({channel:"ghd-piper-04",type,...data},location.origin);
+ let modulePromise=null,busy=false;
+ window.addEventListener("message",async event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.channel!=="ghd-piper-04"||event.data.type!=="generate"||busy)return;
+  const {request,text}=event.data;busy=true;
+  try{
+   if(!valid.includes(childVoice)||typeof text!=="string"||!text.trim()||text.length>1000)throw Error("Érvénytelen hang vagy szöveg.");
+   report("status",{request,message:"Saját Piper motor betöltése…"});
+   modulePromise ||= import("./piper-local/piper.mjs?v=12");
+   const t=await modulePromise;
+   if(t.ort?.env?.wasm){t.ort.env.wasm.numThreads=1;t.ort.env.wasm.proxy=false;t.ort.env.wasm.wasmPaths=new URL("./piper-local/",location.href).href;}
+   report("status",{request,message:"Piper hanggenerálás: "+childVoice.split("-")[1]});
+   const start=performance.now();
+   const blob=await t.predict({text,voiceId:childVoice},p=>{if(p?.total>0)report("status",{request,message:"Hangmodell: "+Math.min(100,Math.round(p.loaded/p.total*100))+"%"});});
+   if(!(blob instanceof Blob)||blob.size<44)throw Error("A Piper nem adott hangfájlt.");
+   report("result",{request,voice:childVoice,blob,elapsed:performance.now()-start});
+  }catch(e){report("error",{request,message:String(e)});}finally{busy=false;}
+ });
+ report("ready",{voice:childVoice});
+}else{
+const $=id=>document.getElementById(id);
+let stream=null,camStarting=false,ocr=null,modelWorker=null,modelURL=null,modelReady=false,engineReady=false,loading=false,pending=null;
+let scanning=false,running=false,runId=0,timer=null,lastResult=null,voices=[],currentUtterance=null,queuedSpeech=null,history=[],lastAccepted=null,blankCount=0,recent=[];
+let wakeLock=null,ocrMs=null; let candidateFrame=null, audioContext=null, audioSource=null, speechEpoch=0;
+const PIPER_VOICES={"hu_HU-imre-medium":"Imre","hu_HU-anna-medium":"Anna","hu_HU-berta-medium":"Berta"};
+let piperFrame=null,piperFrameVoice=null,piperReady=false,piperPending=null,piperReq=0;
+const piperCache=new Map(),translationCache=new Map();let piperCacheBytes=0;
+const nativeStorageKey="ghd-04-profiles";
+const speakerUnknown="Ismeretlen";
+const profiles=new Map([[speakerUnknown,{voice:"",pitch:1,rate:1}],["Jason",{voice:"",pitch:.8,rate:.95}],["Lucia",{voice:"",pitch:1.2,rate:1.05}]]);
+try{
+ const saved=JSON.parse(localStorage.getItem(nativeStorageKey)||localStorage.getItem("ghd-03-profiles")||"[]");
+ if(Array.isArray(saved)) for(const item of saved.slice(0,100)){
+  if(!Array.isArray(item))continue;
+  const [name,p]=item;
+  if(typeof name==="string"&&name.length<=32&&p&&typeof p==="object"){
+   profiles.set(name,{voice:typeof p.voice==="string"?p.voice:"",systemVoice:typeof p.systemVoice==="string"?p.systemVoice:"",pitch:Math.max(.65,Math.min(1.4,Number(p.pitch)||1)),rate:Math.max(.75,Math.min(1.3,Number(p.rate)||1))});
+  }
+ }
+}catch{}
+function saveProfiles(){try{localStorage.setItem(nativeStorageKey,JSON.stringify([...profiles]));}catch{}}
+function status(t){$("syncStatus").textContent=t;}
+function pill(id,text,on){$(id).textContent=text;$(id).classList.toggle("off",!on)}
+function syncPill(){pill("syncState",running?"Élő":scanning?"Feldolgozás":"Várakozás",running||scanning);}
+function update(){
+ $("load").disabled=loading||engineReady;$("camera").disabled=!!stream||camStarting;$("cameraStop").disabled=!stream;
+ $("start").disabled=!engineReady||!stream||running||scanning;$("stop").disabled=!running&&!scanning;
+ $("scan").disabled=!engineReady||!stream||scanning||running;$("manualTranslate").disabled=!engineReady||scanning||running||!$("manual").value.trim();
+ const hasVoice=$("ttsEngine").value==="piper"?!!(window.AudioContext||window.webkitAudioContext):!!window.speechSynthesis;
+ $("replay").disabled=!lastResult||!hasVoice;$("voiceTest").disabled=!hasVoice;
+ syncPill();
+}
+function progress(text,percent=null){$("engineStatus").textContent=text;$("progress").hidden=false;if(percent===null)$("progress").removeAttribute("value");else $("progress").value=percent;}
+function loadOCRScript(){
+ if(window.Tesseract)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error("Nem sikerült letölteni az OCR könyvtárat."));};document.head.appendChild(s);
+ });
+}
+function destroyModel(){
+ if(modelWorker)modelWorker.terminate();if(modelURL)URL.revokeObjectURL(modelURL);
+ modelWorker=null;modelURL=null;modelReady=false;
+ if(pending){pending.reject(new Error("A fordítómotor leállt."));pending=null;}
+}
+function loadModel(){
+ if(modelReady)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let completed=false;
+  try{
+   modelURL=URL.createObjectURL(new Blob([$("workerSource").textContent],{type:"text/javascript"}));
+   modelWorker=new Worker(modelURL,{type:"module"});
+   const fail=msg=>{
+    if(!completed){completed=true;destroyModel();reject(new Error(msg));}
+    else{
+     engineReady=false;stopSync("A fordítómotor hibát jelzett. Töltsd újra a motorokat.");destroyModel();
+     $("engineError").textContent=msg;$("engineError").hidden=false;pill("engineState","Hiba",false);update();
+    }
+   };
+   modelWorker.onerror=e=>fail(e.message||"Nem indult el a fordító háttérfolyamata.");
+   modelWorker.onmessage=({data})=>{
+    if(data.kind==="progress")progress("Fordító: "+data.file+" · "+Math.round(data.progress)+"%",data.progress);
+    else if(data.kind==="status")progress(data.message);
+    else if(data.kind==="ready"){completed=true;modelReady=true;resolve();}
+    else if(data.kind==="translation"&&pending){const p=pending;pending=null;p.resolve(data);}
+    else if(data.kind==="error"){
+     if(data.stage==="load")fail(data.message);else if(pending){const p=pending;pending=null;p.reject(new Error(data.message));}
+    }
+   };
+   modelWorker.postMessage({kind:"load"});
+  }catch(e){destroyModel();reject(e);}
+ });
+}
+function translate(text){
+ return new Promise((resolve,reject)=>{
+  if(!modelWorker||!modelReady)return reject(new Error("A fordítómotor nincs betöltve."));
+  if(pending)return reject(new Error("Már fut egy fordítás."));
+  pending={resolve,reject};
+  try{modelWorker.postMessage({kind:"translate",text});}catch(e){pending=null;reject(e);}
+ });
+}
+$("load").onclick=async()=>{
+ if(loading||engineReady)return;
+ loading=true;$("engineError").hidden=true;pill("engineState","Betöltés…",false);update();
+ try{
+  if(!ocr){
+   progress("Angol OCR betöltése…");await loadOCRScript();
+   ocr=await Tesseract.createWorker("eng",1,{logger:m=>{if(loading){const pct=typeof m.progress==="number"?Math.round(m.progress*100):null;progress("OCR: "+m.status+(pct!==null?" · "+pct+"%":""),pct);}}});
+   await ocr.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"0"});
+  }
+  progress("Helyi OPUS-MT fordító betöltése…");await loadModel();
+  engineReady=true;pill("engineState","Betöltve",true);$("engineStatus").textContent="Mindkét motor készen áll.";status(stream?"Indítható az élő szinkron.":"Indítsd el a kamerát vagy próbáld ki a kézi szöveges tesztet.");
+ }catch(e){engineReady=false;pill("engineState","Betöltési hiba",false);$("engineStatus").textContent="Nem sikerült betölteni a motorokat."; $("engineError").textContent=e.message||String(e);$("engineError").hidden=false;}
+ finally{loading=false;$("progress").hidden=true;update();}
+};
+function cropSettings(){
+ let top=Number($("cropTop").value),height=Math.min(Number($("cropHeight").value),100-top),inset=Number($("cropInset").value);
+ $("cropHeight").value=height;$("topValue").textContent=top+"%";$("heightValue").textContent=height+"%";$("insetValue").textContent=inset+"%";
+ Object.assign($("crop").style,{top:top+"%",height:height+"%",left:inset+"%",width:(100-2*inset)+"%"});
+ return {top:top/100,height:height/100,inset:inset/100};
+}
+["cropTop","cropHeight","cropInset"].forEach(id=>$(id).addEventListener("input",cropSettings));cropSettings();
+$("confidence").oninput=()=>{$("confidenceValue").textContent=$("confidence").value};
+$("camera").onclick=async()=>{
+ if(stream||camStarting)return;camStarting=true;update();$("camError").hidden=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("A kamera HTTPS-en, Safariban érhető el.");
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+  $("video").srcObject=stream;await $("video").play();$("placeholder").hidden=true;$("crop").hidden=false;
+  pill("camState","Aktív",true);status(engineReady?"Kamera aktív. Indítható az élő szinkron.":"Kamera aktív. Töltsd be a motorokat.");
+ }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null; $("camError").textContent=e.message||String(e);$("camError").hidden=false;}
+ finally{camStarting=false;update();}
+};
+function stopCamera(){
+ stopSync("Kamera leállítva.");if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;$("placeholder").hidden=false;$("crop").hidden=true;pill("camState","Kikapcsolva",false);update();
+}
+$("cameraStop").onclick=stopCamera;
+function capture(){
+ const v=$("video");if(!v.videoWidth||!v.videoHeight)throw new Error("Még nincs kamerakép.");
+ const c=cropSettings(),sx=Math.round(v.videoWidth*c.inset),sy=Math.round(v.videoHeight*c.top),sw=Math.max(1,v.videoWidth-2*sx),sh=Math.min(v.videoHeight-sy,Math.max(1,Math.round(v.videoHeight*c.height)));
+ const canvas=document.createElement("canvas");canvas.width=Math.min(1280,sw);canvas.height=Math.max(1,Math.round(sh*canvas.width/sw));
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(v,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+ if($("gray").checked){const img=ctx.getImageData(0,0,canvas.width,canvas.height);for(let i=0;i<img.data.length;i+=4){let y=(img.data[i]*.299+img.data[i+1]*.587+img.data[i+2]*.114);img.data[i]=img.data[i+1]=img.data[i+2]=y;}ctx.putImageData(img,0,0);}
+ return canvas;
+}
+function parseSubtitle(text){
+ const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+ let name=speakerUnknown,parts=[];
+ for(const line of lines){
+  const match=line.match(/^([A-Za-z][A-Za-z0-9 .’'_-]{0,30})\s*:\s*(.*)$/);
+  if(match){
+   const candidate=match[1].trim();name=[...profiles.keys()].find(n=>n.toLowerCase()===candidate.toLowerCase())||candidate;
+   parts=[];if(match[2])parts.push(match[2]);
+  }else parts.push(line);
+ }
+ return {name,text:parts.join(" ").replace(/\s+/g," ").trim()};
+}
+function normalize(s){return s.toLowerCase().replace(/[^a-z0-9\s]/g,"").replace(/\s+/g," ").trim();}
+function near(a,b){
+ if(a===b)return true;if(!a||!b||Math.min(a.length,b.length)<10||Math.abs(a.length-b.length)>3)return false;
+ let prev=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;
+ }
+ return prev[b.length]<=Math.min(3,Math.max(1,Math.floor(Math.max(a.length,b.length)*.10)));
+}
+function duplicate(item){
+ const normalized=normalize(item.text),now=performance.now();if(!normalized)return true;
+ recent=recent.filter(x=>now-x.t<18000);
+ const sameName=x=>x.name===item.name||x.name===speakerUnknown||item.name===speakerUnknown;
+ return (lastAccepted&&sameName(lastAccepted)&&near(normalized,lastAccepted.text))||recent.some(x=>sameName(x)&&near(normalized,x.text));
+}
+function noteAccepted(item){lastAccepted={name:item.name,text:normalize(item.text),t:performance.now()};recent.push(lastAccepted);blankCount=0;}
+function noteBlank(){if(++blankCount>=2){lastAccepted=null;}}
+function resetDuplicate(){candidateFrame=null;lastAccepted=null;recent=[];blankCount=0;}
+function secs(ms){return typeof ms==="number"?(ms/1000).toFixed(2).replace(".",",")+" mp":"—";}
+function getProfile(name){
+ if(!profiles.has(name)){
+  const i=profiles.size;profiles.set(name,{voice:"",pitch:[.9,1.1,.8,1.2,1][i%5],rate:[1,.95,1.1][i%3]});saveProfiles();
+ }
+ return profiles.get(name);
+}
+function refreshCharacters(selected){
+ const chosen=selected||$("character").value||speakerUnknown;
+ $("character").replaceChildren(...[...profiles.keys()].map(n=>new Option(n,n)));
+ $("character").value=profiles.has(chosen)?chosen:speakerUnknown;syncVoiceControls();
+}
+function loadVoices(){
+ if(!window.speechSynthesis)return;
+ voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("hu"));
+ syncVoiceControls();
+}
+function voiceKey(v){return v.voiceURI||v.name+"|"+v.lang;}
+function systemMode(){return $("ttsEngine").value==="system";}
+function syncVoiceControls(){
+ const p=getProfile($("character").value||speakerUnknown);
+ if(systemMode()){
+  $("voice").replaceChildren(new Option("Automatikus magyar hang",""),...voices.map((v,i)=>new Option(v.name+" ("+v.lang+") #"+(i+1),voiceKey(v))));
+  $("voice").value=voices.some(v=>voiceKey(v)===p.systemVoice)?p.systemVoice:"";
+ }else{
+  $("voice").replaceChildren(new Option("Automatikus (Imre / Lucia: Anna)",""),...Object.entries(PIPER_VOICES).map(([v,n])=>new Option(n+(n==="Imre"?" – férfi":" – nő"),v)));
+  $("voice").value=Object.hasOwn(PIPER_VOICES,p.voice)?p.voice:"";
+ }
+ $("pitch").value=p.pitch;$("rate").value=p.rate;
+ $("pitchValue").textContent=Number(p.pitch).toFixed(2);$("rateValue").textContent=Number(p.rate).toFixed(2)+"×";
+}
+function editVoice(){
+ const p=getProfile($("character").value||speakerUnknown);
+ if(systemMode())p.systemVoice=$("voice").value;else p.voice=$("voice").value;
+ p.pitch=Number($("pitch").value);p.rate=Number($("rate").value);
+ $("pitchValue").textContent=p.pitch.toFixed(2);$("rateValue").textContent=p.rate.toFixed(2)+"×";saveProfiles();
+}
+try{const mode=localStorage.getItem("ghd-04-voice-engine");if(mode==="piper"||mode==="system")$("ttsEngine").value=mode;}catch{}
+$("character").onchange=syncVoiceControls;$("voice").onchange=editVoice;$("pitch").oninput=editVoice;$("rate").oninput=editVoice;
+refreshCharacters();loadVoices();if(window.speechSynthesis)speechSynthesis.addEventListener("voiceschanged",loadVoices);
+function voiceStatus(t){$("speechStatus").textContent=t;$("voiceStatus").textContent=t;}
+function timeout(p,ms,label){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error(label)),ms)})]).finally(()=>clearTimeout(t));}
+function dropPiperFrame(reason="Piper leállítva."){
+ if(piperFrame)piperFrame.remove();
+ piperFrame=null;piperFrameVoice=null;piperReady=false;
+ if(piperPending){const pending=piperPending;piperPending=null;clearTimeout(pending.timer);pending.reject(new Error(reason));}
+}
+function sendPiperRequest(){
+ if(piperReady&&piperFrame&&piperPending){
+  piperFrame.contentWindow.postMessage({channel:"ghd-piper-04",type:"generate",request:piperPending.request,text:piperPending.text},location.origin);
+ }
+}
+function rememberPiper(key,blob){
+ if(piperCache.has(key))piperCacheBytes-=piperCache.get(key).size;
+ piperCache.delete(key);piperCache.set(key,blob);piperCacheBytes+=blob.size;
+ while(piperCache.size>20||piperCacheBytes>12*1024*1024){const old=piperCache.keys().next().value;piperCacheBytes-=piperCache.get(old).size;piperCache.delete(old);}
+}
+function predictPiper(text,voice){
+ const key=voice+"|"+text;if(piperCache.has(key))return Promise.resolve({blob:piperCache.get(key),elapsed:0,cached:true});
+ if(piperPending)return Promise.reject(new Error("Már fut egy hanggenerálás."));
+ if(piperFrame&&piperFrameVoice!==voice)dropPiperFrame();
+ return new Promise((resolve,reject)=>{
+  const request=++piperReq;
+  piperPending={request,voice,text,key,resolve,reject,timer:setTimeout(()=>dropPiperFrame("A Piper 180 másodperc alatt sem válaszolt."),180000)};
+  try{
+   if(piperFrame){sendPiperRequest();return;}
+   const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("_piper04",voice);url.searchParams.set("v","04");
+   piperFrame=document.createElement("iframe");piperFrame.className="engine-frame";piperFrame.title="Helyi Piper hangmotor";piperFrame.setAttribute("aria-hidden","true");piperFrame.src=url.href;
+   piperFrameVoice=voice;piperReady=false;document.body.appendChild(piperFrame);
+  }catch(e){dropPiperFrame(String(e));}
+ });
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||!piperFrame||event.source!==piperFrame.contentWindow||event.data?.channel!=="ghd-piper-04")return;
+ const d=event.data;
+ if(d.type==="ready"&&d.voice===piperFrameVoice){piperReady=true;sendPiperRequest();return;}
+ if(!piperPending||d.request!==piperPending.request)return;
+ if(d.type==="status"){voiceStatus(d.message);return;}
+ if(d.type==="error"){dropPiperFrame(d.message||"Ismeretlen Piper hiba.");return;}
+ if(d.type==="result"&&d.voice===piperPending.voice&&d.blob instanceof Blob){
+  const job=piperPending;piperPending=null;clearTimeout(job.timer);rememberPiper(job.key,d.blob);job.resolve({blob:d.blob,elapsed:d.elapsed,cached:false});
+ }
+});
+function cancelSpeech(){
+ speechEpoch++;queuedSpeech=null;currentUtterance=null;
+ $("voiceAudio").pause();
+ if(audioSource){try{audioSource.stop();}catch{}audioSource=null;}
+ if(piperPending)dropPiperFrame("Hanggenerálás megszakítva.");
+ if(window.speechSynthesis)speechSynthesis.cancel();
+}
+function drainSpeech(){
+ if(!queuedSpeech||!$("autoSpeak").checked)return;
+ const next=queuedSpeech;queuedSpeech=null;
+ if(next.seenAt!=null&&performance.now()-next.seenAt>10000){voiceStatus("A várakozó mondat elévült; a következő új feliratot olvasom.");return;}
+ speak(next.text,next.name,false,next.seenAt);
+}
+function queueSpeech(text,name,seenAt){
+ if(!text)return;
+ if($("finishSpeech").checked&&currentUtterance){queuedSpeech={text,name,seenAt};return;}
+ speak(text,name,true,seenAt);
+}
+function unlockAudio(){
+ if(systemMode())return;
+ try{audioContext ||= new (window.AudioContext||window.webkitAudioContext)();audioContext.resume().catch(()=>{});}catch{}
+}
+for(const id of ["start","scan","voiceTest","replay","manualTranslate"]) $(id).addEventListener("click",unlockAudio);
+function recordStart(seenAt,name,engine){
+ if(Number.isFinite(seenAt)){
+  const elapsed=secs(performance.now()-seenAt);
+  $("speechTime").textContent=elapsed;
+  voiceStatus(engine+": "+name+" · beolvasástól a hangig "+elapsed);
+ }else voiceStatus(engine+": "+name);
+}
+function nativeSpeak(text,name,p,epoch,seenAt,reason=""){
+ if(!window.speechSynthesis){currentUtterance=null;voiceStatus("Az iPhone rendszerhangja nem érhető el.");return;}
+ speechSynthesis.resume();
+ const u=new SpeechSynthesisUtterance(text);u.lang="hu-HU";u.rate=p.rate;u.pitch=p.pitch;
+ const v=voices.find(x=>p.systemVoice&&voiceKey(x)===p.systemVoice)||voices[0];if(v)u.voice=v;
+ currentUtterance=u;u.onstart=()=>{if(epoch===speechEpoch)recordStart(seenAt,name,reason?"Tartalék iPhone hang":"iPhone magyar hang");};
+ u.onend=()=>{if(epoch===speechEpoch){currentUtterance=null;voiceStatus("Magyar felolvasás befejezve.");drainSpeech();}};
+ u.onerror=e=>{if(epoch===speechEpoch){currentUtterance=null;if(!["canceled","interrupted"].includes(e.error))voiceStatus("Rendszerhang hiba: "+e.error+". Ellenőrizd a néma módot, és próbáld a hangpróbát.");queuedSpeech=null;}};
+ voiceStatus(reason?reason+" – iPhone tartalékhang.":"Magyar rendszerhang indítása…");
+ try{speechSynthesis.speak(u);}catch(e){currentUtterance=null;voiceStatus("Hanghiba: "+e.message);}
+}
+async function speak(text,name=speakerUnknown,interrupt=true,seenAt=null){
+ if(!text)return;if(interrupt)cancelSpeech();const epoch=++speechEpoch;const p=getProfile(name);currentUtterance={};
+ if(systemMode()){nativeSpeak(text,name,p,epoch,seenAt);return;}
+ try{
+  if(!audioContext)throw Error("Nyomd meg a hangpróba gombot a hang engedélyezéséhez.");
+  const voiceId=Object.hasOwn(PIPER_VOICES,p.voice)?p.voice:(name.toLowerCase()==="lucia"?"hu_HU-anna-medium":"hu_HU-imre-medium");
+  voiceStatus("Piper: "+PIPER_VOICES[voiceId]+" – hang előkészítése…");
+  const result=await predictPiper(text,voiceId);if(epoch!==speechEpoch)return;
+  const wav=result.blob,player=$("voiceAudio");
+  if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.dataset.url=URL.createObjectURL(wav);player.src=player.dataset.url;player.hidden=false;
+  const speed=Math.max(.75,Math.min(1.3,p.rate*p.pitch));
+  const engineLabel="Piper "+PIPER_VOICES[voiceId]+(result.cached?" (gyorsítótár)":" ("+secs(result.elapsed)+")");
+  voiceStatus(engineLabel+" – lejátszás előkészítése…");
+  const buffer=await audioContext.decodeAudioData(await wav.arrayBuffer());if(epoch!==speechEpoch)return;
+  const source=audioContext.createBufferSource();audioSource=source;source.buffer=buffer;source.playbackRate.value=speed;source.connect(audioContext.destination);
+  source.onended=()=>{if(epoch!==speechEpoch)return;audioSource=null;currentUtterance=null;voiceStatus(engineLabel+" – lejátszás befejezve.");drainSpeech();};
+  await timeout(audioContext.resume(),3000,"Safari blokkolja az automatikus lejátszást. Használd a hangvezérlőt.");if(epoch!==speechEpoch)return;
+  source.start();recordStart(seenAt,name,engineLabel);
+ }catch(e){
+  if(epoch!==speechEpoch)return;currentUtterance=null;
+  if(audioSource){try{audioSource.onended=null;audioSource.stop();}catch{}audioSource=null;}
+  if($("fallbackVoice").checked&&window.speechSynthesis){nativeSpeak(text,name,p,epoch,seenAt,"Piper hiba: "+e.message);}
+  else{voiceStatus("Piper hiba: "+e.message);queuedSpeech=null;}
+ }
+}
+$("voiceTest").onclick=()=>{unlockAudio();speak("Szia! Ez a karakter magyar hangpróbája.",$("character").value);};
+$("replay").onclick=()=>{if(lastResult){unlockAudio();speak(lastResult.hu,lastResult.name);}};
+$("autoSpeak").onchange=()=>{if(!$("autoSpeak").checked)cancelSpeech();};
+$("ttsEngine").onchange=()=>{cancelSpeech();dropPiperFrame();try{localStorage.setItem("ghd-04-voice-engine",$("ttsEngine").value);}catch{}syncVoiceControls();voiceStatus(systemMode()?"Az eredeti iPhone hang kiválasztva.":"Saját Piper hang kiválasztva; elsőként próbáld ki a hangpróbát.");update();};
+function addHistory(item){
+ history.unshift(item);history=history.slice(0,8);renderHistory();
+}
+function renderHistory(){
+ const box=$("history");box.replaceChildren();
+ if(!history.length){const p=document.createElement("p");p.className="muted";p.textContent="Még nincs feldolgozott felirat.";box.append(p);return;}
+ for(const h of history){const div=document.createElement("div");div.className="entry";const strong=document.createElement("strong");strong.textContent=h.name;const en=document.createElement("p");en.className="muted";en.textContent=h.text;const hu=document.createElement("p");hu.textContent=h.hu;div.append(strong,en,hu);box.append(div);}
+}
+$("clearHistory").onclick=()=>{history=[];renderHistory();};
+async function process(item,id,totalBegin,manual=false){
+ if(id!==runId)return;
+ getProfile(item.name);
+ $("speaker").textContent=item.name;$("english").textContent=item.text;$("hungarian").textContent="Fordítás…";$("translateTime").textContent="—";$("totalTime").textContent="—";
+ refreshCharacters(item.name);
+ status("Magyar fordítás készül…");
+ const cacheKey=item.text;
+ let translated=translationCache.get(cacheKey);
+ if(!translated){translated=await translate(item.text);translationCache.set(cacheKey,translated);if(translationCache.size>120)translationCache.delete(translationCache.keys().next().value);}
+ else translated={...translated,elapsed:0};
+ if(id!==runId)return;
+ const result={...item,hu:translated.text};
+ lastResult=result;
+ $("hungarian").textContent=result.hu;$("translateTime").textContent=secs(translated.elapsed);$("totalTime").textContent=secs(performance.now()-(item.seenAt??totalBegin));
+ if(!manual)noteAccepted(item);addHistory(result);status("Új magyar mondat elkészült.");
+ if($("autoSpeak").checked)queueSpeech(result.hu,result.name,item.seenAt??totalBegin);update();
+}
+async function scanFrame(id,manual=false){
+ if(!stream||!engineReady||scanning||id!==runId)return;
+ scanning=true;update();const begin=performance.now();
+ try{
+  status("Felirat felismerése…");
+  const result=await ocr.recognize(capture());
+  ocrMs=performance.now()-begin;if(id!==runId)return;
+  $("ocrTime").textContent=secs(ocrMs);
+  const item=parseSubtitle(result.data.text),confidence=Number(result.data.confidence);
+  if(!item.text||!/[A-Za-z]{2}/.test(item.text)||!Number.isFinite(confidence)||confidence<Number($("confidence").value)){
+   candidateFrame=null;noteBlank();status("Nincs biztosan olvasható felirat ("+(Number.isFinite(confidence)?Math.round(confidence):0)+"%). Ellenőrizd a feliratkeretet.");return;
+  }
+  item.seenAt=begin;
+  if(!manual&&$("stableOCR").checked){
+   if(!candidateFrame||!near(normalize(candidateFrame.text),normalize(item.text))||(candidateFrame.name!==item.name&&candidateFrame.name!==speakerUnknown&&item.name!==speakerUnknown)){
+    candidateFrame={...item};status("Felirat ellenőrzése a következő képen…");return;
+   }
+   item.seenAt=candidateFrame.seenAt;
+   if(item.name===speakerUnknown&&candidateFrame.name!==speakerUnknown)item.name=candidateFrame.name;
+  }
+  if(!manual&&duplicate(item)){status("A felirat már elhangzott.");return;}
+  await process(item,id,begin,manual);
+ }catch(e){if(id===runId){status("Felismerési vagy fordítási hiba: "+(e.message||String(e)));if(running)stopSync("Szinkron leállt: "+(e.message||String(e)));}}
+ finally{scanning=false;update();if(running&&id===runId)timer=setTimeout(()=>scanFrame(id),250);}
+}
+async function keepAwake(){try{if(navigator.wakeLock?.request){wakeLock=await navigator.wakeLock.request("screen");if(!running&&wakeLock){await wakeLock.release();wakeLock=null;}}}catch{}}
+function stopSync(message="Élő szinkron leállítva."){
+ running=false;runId++;if(timer)clearTimeout(timer);timer=null;cancelSpeech();
+ if(wakeLock){try{wakeLock.release().catch(()=>{});}catch{}wakeLock=null;}
+ status(message);update();
+}
+$("start").onclick=()=>{
+ if(!engineReady||!stream||running||scanning)return;
+ resetDuplicate();running=true;const id=++runId;
+ unlockAudio();if(systemMode()&&$("autoSpeak").checked)speak("A magyar szinkron elindult.");
+ keepAwake();status("Élő felismerés indítása…");update();timer=setTimeout(()=>scanFrame(id),350);
+};
+$("stop").onclick=()=>stopSync();
+$("scan").onclick=()=>{
+ if(!stream||!engineReady||running||scanning)return;resetDuplicate();scanFrame(++runId,true);
+};
+$("manual").oninput=update;
+$("manualTranslate").onclick=async()=>{
+ if(!engineReady||scanning||running)return;
+ const item=parseSubtitle($("manual").value);if(!item.text)return;
+ const id=++runId;scanning=true;$("ocrTime").textContent="—";update();
+ unlockAudio();
+ try{await process(item,id,performance.now(),true);}catch(e){if(id===runId)status("Fordítási hiba: "+e.message);}
+ finally{scanning=false;update();}
+};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running&&!wakeLock)keepAwake();});
+window.addEventListener("pagehide",e=>{stopCamera();if(!e.persisted){dropPiperFrame();if(ocr)ocr.terminate();destroyModel();}});
+update();
+}
+</script>
+</body>
+</html>
