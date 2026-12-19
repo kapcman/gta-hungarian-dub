@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11181a">
+<title>GTA Hungarian Dub – Piper Hangstúdió V3</title>
+<style>
+:root{color-scheme:dark;--bg:#11181a;--panel:#1a2426;--line:#354748;--ink:#eef6f4;--muted:#a9bcba;--mint:#82e6b1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:680px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--mint)}a{color:var(--mint)}header a{font-size:13px;text-decoration:none}h1{font-size:30px;line-height:1.15;letter-spacing:-.04em;margin:9px 0}h2{font-size:17px;margin:0 0 11px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.pill{border-radius:50px;padding:5px 10px;background:#293c3b;color:#b5edc7;font-size:12px}.pill.off{background:#363e3e;color:#b6c1be}
+button,select,input[type=text]{min-height:46px;font:inherit;border:1px solid #536a69;border-radius:12px;padding:10px 12px;background:#293b3c;color:var(--ink)}button{cursor:pointer}button:disabled,select:disabled,input:disabled,textarea:disabled{opacity:.42;cursor:default}button.primary{background:var(--mint);border-color:var(--mint);color:#103123;font-weight:750}button.full{width:100%;margin-top:11px}button.small{font-size:13px;min-height:37px;padding:7px 10px}button:active:not(:disabled){filter:brightness(.88)}button.danger{color:#ffd2cc;border-color:#a86f68}textarea{width:100%;min-height:104px;resize:vertical;font:inherit;font-size:17px;color:var(--ink);background:#101819;border:1px solid #536a69;border-radius:12px;padding:12px;margin:6px 0}textarea:focus,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}label{display:block;color:var(--muted);font-size:13px;font-weight:650;margin:12px 0 5px}select,input[type=text],input[type=range]{width:100%}input[type=range]{accent-color:var(--mint)}output{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}audio{width:100%;display:block;margin:11px 0 4px}progress{width:100%;height:13px;accent-color:var(--mint);display:block;margin:10px 0}.error{color:#ffb6ad;overflow-wrap:anywhere;white-space:pre-wrap}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0 3px}.metric{border-top:1px solid var(--line);padding-top:10px}.value{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}.saved{margin-top:10px}.engine-frame{width:1px;height:1px;border:0;position:fixed;top:0;left:-100px;opacity:0;pointer-events:none}.engine main{display:none}.footer{margin-top:17px;color:var(--muted);font-size:12px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">GTA HUNGARIAN DUB</span><a href="piper-teszt.html">Korábbi teszt</a></header>
+<h1>Piper hangstúdió V3</h1>
+<p class="muted">Helyi magyar AI-hangok · hangváltás és egyéni karakterprofilok</p>
+
+<section class="card">
+<h2>Alaphang és karakter</h2>
+<label for="voice">Magyar hangmodell</label>
+<select id="voice"><option value="hu_HU-imre-medium">Imre – férfi</option><option value="hu_HU-anna-medium">Anna – nő</option><option value="hu_HU-berta-medium">Berta – nő</option></select>
+<label for="preset">Kezdő hangprofil</label>
+<select id="preset">
+<option value="">Egyéni beállítás</option>
+<option value="imre">Imre – eredeti</option>
+<option value="deep">Mély, nyugodt férfi</option>
+<option value="young">Fiatal, lendületes férfi</option>
+<option value="firm">Határozott férfi</option>
+<option value="anna">Anna – eredeti</option>
+<option value="soft">Mélyebb, nyugodt nő</option>
+<option value="berta">Berta – eredeti</option>
+<option value="bright">Fiatalos, élénk nő</option>
+</select>
+<label for="msg">Magyar próbaszöveg</label>
+<textarea id="msg" maxlength="400">Gyerünk, el kell tűnnünk innen. Azt hiszem, valami nagyon nincs rendben.</textarea>
+<div class="row"><button id="dialogue" class="small">Párbeszéd</button><button id="question" class="small">Kérdés</button><button id="urgent" class="small">Feszült jelenet</button></div>
+</section>
+<section class="card">
+<h2>Hangbeállítások</h2>
+<label for="pitch">Hangmagasság <output id="pitchValue">0 félhang</output></label>
+<input id="pitch" type="range" min="-4" max="4" step=".5" value="0">
+<div class="row spread muted"><span>Mélyebb</span><span>Magasabb</span></div>
+<label for="rate">Beszédsebesség <output id="rateValue">1,00×</output></label>
+<input id="rate" type="range" min=".8" max="1.25" step=".05" value="1">
+<div class="row spread muted"><span>Lassabb</span><span>Gyorsabb</span></div>
+<label for="gain">Hangerő <output id="gainValue">100%</output></label>
+<input id="gain" type="range" min="30" max="100" step="5" value="100">
+<div class="row spread"><button id="reset" class="small">Eredeti hangbeállítás</button></div>
+<p class="muted" id="adjustNote">A hangszín módosítása ugyanazt a beszélőt változtatja meg; nem betanított új hang.</p>
+</section>
+<section class="card">
+<div class="row spread"><h2>Hallgasd meg</h2><span class="pill off" id="state">Várakozás</span></div>
+<button class="primary full" id="go">Hang generálása</button>
+<button id="cancel" class="full danger" hidden>Generálás megszakítása</button>
+<progress id="progress" max="100" hidden aria-label="Modell letöltése"></progress>
+<p id="status" role="status" aria-live="polite">A hangmotor a saját GitHub-tárhelyedről töltődik be.</p>
+<p id="error" class="error" role="alert" hidden></p>
+<div id="player" hidden>
+<p id="resultLabel" class="muted"></p>
+<audio id="audio" controls preload="auto"></audio>
+<div class="row"><button id="apply" class="small" disabled>Beállítás alkalmazása</button><button id="play" class="small" disabled>Lejátszás</button><button id="original" class="small" disabled>Eredeti hang meghallgatása</button></div>
+<div class="metrics">
+<div class="metric"><div class="muted">AI-generálás ideje</div><div class="value" id="genTime">—</div></div>
+<div class="metric"><div class="muted">Beállított hang hossza</div><div class="value" id="length">—</div></div>
+</div>
+</div>
+<p class="muted">Első használatkor hangmodellt kell letölteni. A hang kiválasztása új, elkülönített futtatókörnyezetet nyit, ha a korábbi hang másik modell volt.</p>
+</section>
+<section class="card">
+<h2>Kedvenc hangprofilok</h2>
+<label for="profileName">Profilnév</label>
+<input id="profileName" type="text" maxlength="40" placeholder="Pl. mély férfi, Lucia">
+<button id="save" class="full">Jelenlegi hangbeállítás mentése</button>
+<div class="saved" id="savedBox" hidden>
+<label for="saved">Mentett profil kiválasztása</label>
+<select id="saved"></select>
+<div class="row" style="margin-top:8px"><button id="restore" class="small">Visszatöltés</button><button id="delete" class="small danger">Törlés</button><button id="export" class="small">Profilok exportálása</button></div>
+</div>
+<p id="saveStatus" class="muted" role="status">A profilok ezen a böngészőn tárolódnak.</p>
+</section>
+<p class="footer">A Piper az iPhone vagy a számítógép böngészőjében generál hangot. Nincs fizetős API. A modellfájlok első letöltéséhez, illetve a böngésző gyorsítótárának törlése után internetre lehet szükség.</p>
+</main>
+<script>
+"use strict";
+const VOICES={"hu_HU-imre-medium":"Imre","hu_HU-anna-medium":"Anna","hu_HU-berta-medium":"Berta"};
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search);
+const engineVoice=query.get("_engine");
+const engineMode=!!engineVoice&&window.parent!==window;
+if(engineMode){
+ document.documentElement.classList.add("engine");
+ const post=(type,data={})=>window.parent.postMessage({channel:"ghd-piper-v3",type,...data},location.origin);
+ let modulePromise=null,busy=false;
+ window.addEventListener("message",async event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.channel!=="ghd-piper-v3"||event.data.type!=="generate")return;
+  const {request,text}=event.data;
+  if(busy)return;
+  busy=true;
+  try{
+   if(!Object.hasOwn(VOICES,engineVoice))throw new Error("Ismeretlen hangmodell.");
+   if(typeof text!=="string"||!text.trim()||text.length>400)throw new Error("Érvénytelen próbaszöveg.");
+   post("stage",{request,message:"Helyi Piper motor betöltése…"});
+   modulePromise ||= import("./piper-local/piper.mjs?v=12");
+   const t=await modulePromise;
+   if(t.ort?.env?.wasm){
+    t.ort.env.wasm.numThreads=1;t.ort.env.wasm.proxy=false;
+    t.ort.env.wasm.wasmPaths=new URL("./piper-local/",location.href).href;
+   }
+   if(typeof t.predict!=="function")throw new Error("A helyi Piper modul nem exportál predict függvényt.");
+   post("stage",{request,message:"Hangmodell: "+VOICES[engineVoice]+" · generálás…"});
+   const start=performance.now();
+   const blob=await t.predict({text,voiceId:engineVoice},progress=>{
+    let percent=null;if(Number(progress?.total)>0)percent=Math.max(0,Math.min(100,Math.round(Number(progress.loaded||0)/progress.total*100)));
+    post("progress",{request,percent,message:percent===null?"Hangmodell betöltése…":"Hangmodell letöltése: "+percent+"%"});
+   });
+   if(!(blob instanceof Blob)||blob.size<44)throw new Error("A motor nem adott lejátszható hangfájlt.");
+   post("result",{request,voice:engineVoice,blob,elapsed:performance.now()-start});
+  }catch(e){post("error",{request,message:String(e)+"\n"+(e?.stack||"")});}
+  finally{busy=false;}
+ });
+ post("ready",{voice:engineVoice});
+}else{
+ const PRESETS={
+  imre:{voice:"hu_HU-imre-medium",pitch:0,rate:1,gain:100},deep:{voice:"hu_HU-imre-medium",pitch:-2,rate:.9,gain:95},young:{voice:"hu_HU-imre-medium",pitch:1.5,rate:1.1,gain:100},firm:{voice:"hu_HU-imre-medium",pitch:-1,rate:1.05,gain:100},anna:{voice:"hu_HU-anna-medium",pitch:0,rate:1,gain:100},soft:{voice:"hu_HU-anna-medium",pitch:-1.5,rate:.95,gain:85},berta:{voice:"hu_HU-berta-medium",pitch:0,rate:1,gain:100},bright:{voice:"hu_HU-berta-medium",pitch:1.5,rate:1.1,gain:95}
+ };
+ let frame=null,activeVoice=null,frameReady=false,pending=null,nextRequest=0,busy=false,timer=null;
+ let audioContext=null,rawBuffer=null,rawBlob=null,rawInfo=null,objectURL=null,rawURL=null,savedProfiles=[];
+ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+ const num=x=>Number(x);
+ function config(){return {voice:$("voice").value,pitch:num($("pitch").value),rate:num($("rate").value),gain:num($("gain").value)};}
+ function fmt(n,dec=2){return Number(n).toFixed(dec).replace(".",",");}
+ function setState(text,on=false){$("state").textContent=text;$("state").classList.toggle("off",!on);}
+ function status(text){$("status").textContent=text;}
+ function clearError(){$("error").hidden=true;$("error").textContent="";}
+ function error(text){$("error").hidden=false;$("error").textContent=text;setState("Hiba");}
+ function updateOutputs(){
+  const p=config();$("pitchValue").textContent=(p.pitch>0?"+":"")+fmt(p.pitch,Number.isInteger(p.pitch)?0:1)+" félhang";
+  $("rateValue").textContent=fmt(p.rate)+"×";$("gainValue").textContent=p.gain+"%";update();
+ }
+ function update(){
+  $("go").disabled=busy||!$("msg").value.trim();$("cancel").hidden=!busy;
+  for(const id of ["voice","preset","pitch","rate","gain","msg","reset","dialogue","question","urgent","restore","save","delete"])$(id).disabled=busy;
+  $("apply").disabled=busy||!rawBuffer||rawInfo?.voice!==$("voice").value;$("play").disabled=busy||!$("audio").src;$("original").disabled=busy||!rawBlob;
+ }
+ function setConfig(p){$("voice").value=p.voice;$("pitch").value=p.pitch;$("rate").value=p.rate;$("gain").value=p.gain;updateOutputs();}
+ $("preset").onchange=()=>{const p=PRESETS[$("preset").value];if(p)setConfig(p);};
+ for(const id of ["voice","pitch","rate","gain"]){$(id).addEventListener("input",()=>{$("preset").value="";updateOutputs();});$(id).addEventListener("change",()=>{$("preset").value="";updateOutputs();});}
+ $("reset").onclick=()=>{$("preset").value="";setConfig({voice:$("voice").value,pitch:0,rate:1,gain:100});};
+ $("msg").oninput=update;
+ $("dialogue").onclick=()=>{$("msg").value="Gyerünk, el kell tűnnünk innen. Azt hiszem, valami nagyon nincs rendben.";update();};
+ $("question").onclick=()=>{$("msg").value="Várj egy pillanatot! Te ezt komolyan gondolod? Mit akarsz most tenni?";update();};
+ $("urgent").onclick=()=>{$("msg").value="Gyorsan! Ne állj meg! Maradj mellettem, már nincs messze.";update();};
+ function killFrame(){
+  if(timer)clearTimeout(timer);timer=null;
+  if(frame){frame.remove();frame=null;}
+  activeVoice=null;frameReady=false;pending=null;
+ }
+ function startClock(){
+  if(timer)clearTimeout(timer);
+  timer=setTimeout(()=>{killFrame();busy=false;$("progress").hidden=true;setState("Időtúllépés");error("A hangmotor nem válaszolt 4 percen belül. Próbáld újra ugyanazt a hangot Wi-Fi mellett.");update();},240000);
+ }
+ function dispatch(){
+  if(!pending||!frame||!frameReady)return;
+  frame.contentWindow.postMessage({channel:"ghd-piper-v3",type:"generate",request:pending.request,text:pending.text},location.origin);
+ }
+ function ensureEngine(voice){
+  if(frame&&activeVoice===voice){dispatch();return;}
+  if(frame)frame.remove();frame=null;frameReady=false;activeVoice=voice;
+  const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("_engine",voice);url.searchParams.set("v","3");
+  frame=document.createElement("iframe");frame.className="engine-frame";frame.title="Piper háttérmotor";frame.setAttribute("aria-hidden","true");frame.src=url.href;
+  document.body.appendChild(frame);
+ }
+ async function decode(blob){
+  if(!audioContext){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error("A böngésző nem támogatja a Web Audio API-t.");
+    audioContext=new C();
+  }
+  return audioContext.decodeAudioData(await blob.arrayBuffer());
+ }
+ function pcmWav(samples,sampleRate){
+  const n=samples.length,buf=new ArrayBuffer(44+n*2),view=new DataView(buf);
+  const str=(off,s)=>{for(let i=0;i<s.length;i++)view.setUint8(off+i,s.charCodeAt(i));};
+  str(0,"RIFF");view.setUint32(4,36+n*2,true);str(8,"WAVE");str(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);str(36,"data");view.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=clamp(samples[i],-1,1);view.setInt16(44+i*2,Math.round(x<0?x*32768:x*32767),true);}
+  return new Blob([buf],{type:"audio/wav"});
+ }
+ function adjustedWav(buffer,p){
+  const ratio=Math.pow(2,p.pitch/12),n=Math.max(1,Math.floor(buffer.length/ratio)),samples=new Float32Array(n);
+  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),gain=p.gain/100;
+  for(let i=0;i<n;i++){
+   const pos=i*ratio,lo=Math.min(buffer.length-1,Math.floor(pos)),hi=Math.min(buffer.length-1,lo+1),f=pos-lo;
+   let sum=0;for(const c of channels)sum+=c[lo]+(c[hi]-c[lo])*f;
+   samples[i]=sum/channels.length*gain;
+  }
+  return {blob:pcmWav(samples,buffer.sampleRate),playback:p.rate/ratio,duration:n/buffer.sampleRate/(p.rate/ratio)};
+ }
+ function setAudio(blob,rate,label,length){
+  const audio=$("audio");audio.pause();
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  objectURL=URL.createObjectURL(blob);audio.src=objectURL;
+  audio.defaultPlaybackRate=rate;audio.playbackRate=rate;
+  if("preservesPitch" in audio)audio.preservesPitch=true;
+  if("webkitPreservesPitch" in audio)audio.webkitPreservesPitch=true;
+  $("resultLabel").textContent=label;$("length").textContent=fmt(length)+" mp";$("player").hidden=false;update();
+ }
+ function applySettings(){
+  if(!rawBuffer||rawInfo.voice!==$("voice").value)return;
+  try{
+   const p=config(),adj=adjustedWav(rawBuffer,p);
+   setAudio(adj.blob,adj.playback,VOICES[rawInfo.voice]+" · "+(p.pitch>0?"+":"")+fmt(p.pitch,1)+" félhang · "+fmt(p.rate)+"× · "+p.gain+"%",adj.duration);
+   setState("Elkészült",true);status("A hang készen áll. Nyomd meg a lejátszás gombot.");
+  }catch(e){error(String(e));}
+ }
+ $("apply").onclick=applySettings;
+ $("original").onclick=()=>{if(rawBlob&&rawBuffer){setAudio(rawBlob,1,VOICES[rawInfo.voice]+" · eredeti hang",rawBuffer.duration);status("Az eredeti Piper hang készen áll.");}};
+ $("play").onclick=async()=>{try{await $("audio").play();}catch(e){error("A lejátszás nem indult el: "+String(e)+". Próbáld az audio lejátszó saját gombját.");}};
+ $("go").onclick=()=>{
+  if(busy||!$("msg").value.trim())return;
+  clearError();$("audio").pause();
+  try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioContext)audioContext=new C();if(audioContext)audioContext.resume().catch(()=>{});}catch{}
+  busy=true;pending={request:++nextRequest,text:$("msg").value.trim(),voice:$("voice").value};
+  setState("Generálás");status("A kiválasztott hang indítása…");$("progress").hidden=false;$("progress").removeAttribute("value");update();
+  if(timer)clearTimeout(timer);timer=null;
+  startClock();
+  try{ensureEngine(pending.voice);}catch(e){killFrame();busy=false;$("progress").hidden=true;error(String(e));update();}
+ };
+ $("cancel").onclick=()=>{killFrame();busy=false;$("progress").hidden=true;setState("Megszakítva");status("A generálás megszakadt. Újra indítható.");update();};
+ window.addEventListener("message",async event=>{
+  if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow||event.data?.channel!=="ghd-piper-v3")return;
+  const d=event.data;
+  if(d.type==="ready"&&d.voice===activeVoice){frameReady=true;dispatch();return;}
+  if(!pending||d.request!==pending.request)return;
+  if(d.type==="stage"||d.type==="progress"){
+   status(d.message);if(d.percent!==null&&typeof d.percent==="number")$("progress").value=d.percent;else $("progress").removeAttribute("value");
+  }else if(d.type==="error"){
+   killFrame();busy=false;$("progress").hidden=true;error(d.message);update();
+  }else if(d.type==="result"){
+   const request=pending.request;if(d.voice!==pending.voice)return;
+   if(timer)clearTimeout(timer);timer=null;status("Hangkimenet feldolgozása…");
+   try{
+    const decoded=await decode(d.blob);
+    if(!pending||pending.request!==request)return;
+    rawBuffer=decoded;rawBlob=d.blob;rawInfo={voice:d.voice,text:pending.text};$("genTime").textContent=fmt(d.elapsed/1000)+" mp";
+    pending=null;busy=false;$("progress").hidden=true;clearError();applySettings();update();
+   }catch(e){if(pending?.request===request){pending=null;busy=false;$("progress").hidden=true;error(String(e));update();}}
+  }
+ });
+ const storageKey="ghd-piper-voice-profiles-v3";
+ try{const raw=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(raw))savedProfiles=raw.filter(p=>p&&typeof p.name==="string"&&Object.hasOwn(VOICES,p.voice)&&Number.isFinite(p.pitch)&&Number.isFinite(p.rate)&&Number.isFinite(p.gain)).slice(0,50).map(p=>({name:p.name.slice(0,40),voice:p.voice,pitch:clamp(p.pitch,-4,4),rate:clamp(p.rate,.8,1.25),gain:clamp(p.gain,30,100)}));}catch{}
+ function persist(){try{localStorage.setItem(storageKey,JSON.stringify(savedProfiles));return true;}catch{return false;}}
+ function renderSaved(selected){
+  $("saved").replaceChildren(...savedProfiles.map((p,i)=>new Option(p.name+" · "+VOICES[p.voice],String(i))));
+  if(selected!==undefined&&savedProfiles[selected])$("saved").value=String(selected);
+  $("savedBox").hidden=!savedProfiles.length;
+ }
+ $("save").onclick=()=>{
+  const name=$("profileName").value.trim();if(!name){$("saveStatus").textContent="Adj nevet a profilnak.";return;}
+  let i=savedProfiles.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+  if(i<0){if(savedProfiles.length>=50){$("saveStatus").textContent="Legfeljebb 50 profil menthető. Törölj egy régebbit.";return;}i=savedProfiles.length;}
+  savedProfiles[i]={name,...config()};renderSaved(i);
+  $("saveStatus").textContent=persist()?"Profil mentve: "+name:"A tárolás nem elérhető; exportáld a profilokat.";
+ };
+ $("restore").onclick=()=>{const p=savedProfiles[Number($("saved").value)];if(p){$("profileName").value=p.name;$("preset").value="";setConfig(p);$("saveStatus").textContent="Betöltve: "+p.name;}};
+ $("delete").onclick=()=>{const i=Number($("saved").value);if(savedProfiles[i]){savedProfiles.splice(i,1);renderSaved();$("saveStatus").textContent=persist()?"Profil törölve.":"A helyi tárolás nem elérhető."; }};
+ $("export").onclick=()=>{
+  const blob=new Blob([JSON.stringify(savedProfiles,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="hangprofilok.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ window.addEventListener("pagehide",e=>{if(!e.persisted){killFrame();if(objectURL)URL.revokeObjectURL(objectURL);if(rawURL)URL.revokeObjectURL(rawURL);}});
+ renderSaved();updateOutputs();
+}
+</script>
+</body>
+</html>
