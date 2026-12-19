@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<title>GTA Hungarian Dub – prototípus</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#101318;color:#f4f6f8;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:720px;margin:auto;padding:20px 0 36px}
+h1{font-size:25px;margin:0 0 5px}
+.sub{color:#aab3bf;font-size:14px;margin:0 0 18px}
+.card{background:#1b222c;border:1px solid #303a47;border-radius:16px;padding:14px;margin:12px 0}
+video{width:100%;display:block;background:#050607;border-radius:12px;max-height:48vh;object-fit:contain}
+.row{display:flex;gap:9px;flex-wrap:wrap}
+button,select{border:1px solid #465365;background:#293443;color:#fff;border-radius:11px;padding:12px 14px;font-size:15px}
+button.primary{background:#16784d;border-color:#16784d}
+button:disabled{opacity:.45}
+label{display:block;color:#b9c3cf;font-size:13px;margin:12px 0 6px}
+#status{font-size:14px;color:#c7d2df;line-height:1.45}
+#heard{font-size:19px;line-height:1.4;min-height:48px;overflow-wrap:anywhere}
+#hu{font-size:19px;line-height:1.4;min-height:48px;color:#9ee6bf;overflow-wrap:anywhere}
+.small{font-size:12px;color:#9ba7b5;line-height:1.45}
+.pill{display:inline-block;border-radius:20px;background:#293443;padding:4px 9px;font-size:12px;color:#cbd5e1}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<main>
+  <h1>GTA Hungarian Dub</h1>
+  <p class="sub">iPhone-os prototípus · 0.1 – kamerás feliratfelismerés és magyar hangpróba</p>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong>Kamera</strong><span class="pill" id="cameraState">Kikapcsolva</span>
+    </div>
+    <video id="video" playsinline muted></video>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="start">Kamera indítása</button>
+      <button id="stop" disabled>Kamera leállítása</button>
+      <button id="scan" disabled>Felirat beolvasása</button>
+    </div>
+    <p class="small">Tedd az iPhone-t stabilan a tévé elé úgy, hogy a felirat jól látszódjon. A kamera engedélyezéséhez HTTPS-en megnyitott oldal szükséges.</p>
+  </section>
+
+  <section class="card">
+    <strong>Felismerés</strong>
+    <label>Felismert eredeti szöveg</label>
+    <div id="heard">Még nincs beolvasott felirat.</div>
+    <div class="row" style="margin-top:10px">
+      <button id="auto" disabled>Automatikus felismerés indítása</button>
+      <button id="stopAuto" disabled>Automatikus felismerés leállítása</button>
+    </div>
+    <p class="small" id="status">Állapot: várakozás.</p>
+  </section>
+
+  <section class="card">
+    <strong>Magyar hangpróba</strong>
+    <label for="sample">Próbaszöveg</label>
+    <div id="hu">Szia! Ez a magyar hangpróba.</div>
+    <label for="voice">Elérhető magyar hang</label>
+    <select id="voice" style="width:100%"><option>Hangok betöltése…</option></select>
+    <label for="rate">Beszédsebesség: <span id="rateVal">1.0×</span></label>
+    <input id="rate" type="range" min="0.75" max="1.25" step="0.05" value="1">
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="speak">Magyar hang lejátszása</button>
+      <button id="silence">Leállítás</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <strong>Következő fejlesztés</strong>
+    <p class="small">Ez az első tesztverzió még nem fordít automatikusan, és nem azonosítja biztosan a szereplőket. Először ellenőrizzük, hogy az iPhone kamerája jól látja-e a tévén lévő feliratot, és működik-e a magyar beszéd. Ezután építjük hozzá a fordítást és a karakterenkénti hangprofilokat.</p>
+  </section>
+  <p class="small">Adatvédelem: a kamera képe ebben a prototípusban a böngészőben marad; a képkockát a Tesseract.js OCR-motor dolgozza fel. A Tesseract könyvtár az első használatkor CDN-ről töltődik be, ezért internetkapcsolat kell.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null, worker=null, autoTimer=null, lastText="", voices=[];
+const setStatus=t=>$("status").textContent="Állapot: "+t;
+function loadVoices(){
+  voices=speechSynthesis.getVoices();
+  const hu=voices.filter(v=>v.lang.toLowerCase().startsWith("hu"));
+  const list=hu.length?hu:voices;
+  $("voice").innerHTML="";
+  if(!list.length){$("voice").add(new Option("A készülék nem adott vissza hanglistát",""));return}
+  list.forEach((v,i)=>$("voice").add(new Option(v.name+" ("+v.lang+")",v.name)));
+}
+speechSynthesis.onvoiceschanged=loadVoices; loadVoices();
+$("rate").addEventListener("input",()=>{$("rateVal").textContent=Number($("rate").value).toFixed(2)+"×"});
+$("start").onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    $("video").srcObject=stream; await $("video").play();
+    $("cameraState").textContent="Bekapcsolva";
+    $("start").disabled=true;$("stop").disabled=false;$("scan").disabled=false;$("auto").disabled=false;
+    setStatus("kamera aktív. Irányítsd a tévé felirataira.");
+  }catch(e){setStatus("nem sikerült elindítani a kamerát: "+e.message+". Ellenőrizd a Safari kameraengedélyét és a HTTPS-kapcsolatot.")}
+};
+$("stop").onclick=()=>{
+  stopAuto();
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;$("video").srcObject=null;$("cameraState").textContent="Kikapcsolva";
+  $("start").disabled=false;$("stop").disabled=true;$("scan").disabled=true;$("auto").disabled=true;
+  setStatus("kamera leállítva.");
+};
+async function scanFrame(){
+  if(!$("video").videoWidth){setStatus("várakozás a kameraképre…");return}
+  $("scan").disabled=true;setStatus("felirat felismerése…");
+  try{
+    if(!worker){
+      worker=await Tesseract.createWorker("eng");
+    }
+    const canvas=document.createElement("canvas");
+    const v=$("video"), w=v.videoWidth, h=v.videoHeight;
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext("2d");
+    // A képkocka alsó részére koncentrálunk, ahol a játékfeliratok jellemzően megjelennek.
+    ctx.drawImage(v,0,Math.floor(h*.55),w,Math.floor(h*.45),0,0,w,Math.floor(h*.45));
+    const result=await worker.recognize(canvas);
+    const text=(result.data.text||"").replace(/\s+/g," ").trim();
+    if(text){
+      $("heard").textContent=text;
+      if(text!==lastText){lastText=text;setStatus("felirat felismerve. A prototípus jelenleg angol OCR-t használ.");}
+      else setStatus("ugyanaz a felirat látható.");
+    }else setStatus("nem találtam olvasható feliratot. Próbáld közelebb tenni a telefont vagy növelni a tévé fényerejét.");
+  }catch(e){setStatus("OCR-hiba: "+e.message)}
+  $("scan").disabled=false;
+}
+$("scan").onclick=scanFrame;
+$("auto").onclick=()=>{
+  if(autoTimer)return;
+  $("auto").disabled=true;$("stopAuto").disabled=false;
+  scanFrame();autoTimer=setInterval(scanFrame,2500);
+  setStatus("automatikus felismerés fut (2,5 másodpercenként).");
+};
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}$("auto").disabled=!stream;$("stopAuto").disabled=true}
+$("stopAuto").onclick=()=>{stopAuto();setStatus("automatikus felismerés leállítva.")};
+$("speak").onclick=()=>{
+  const text=$("hu").textContent.trim();
+  if(!text)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang="hu-HU";u.rate=Number($("rate").value);
+  const selected=voices.find(v=>v.name===$("voice").value);
+  if(selected)u.voice=selected;
+  speechSynthesis.speak(u);
+};
+$("silence").onclick=()=>speechSynthesis.cancel();
+window.addEventListener("pagehide",()=>{stopAuto();if(stream)stream.getTracks().forEach(t=>t.stop());if(worker)worker.terminate()});
+</script>
+</body>
+</html>
