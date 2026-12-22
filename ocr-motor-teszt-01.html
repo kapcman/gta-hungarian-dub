@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="hu">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feliratfelismerés – OCR motorteszt 0.1</title>
+<style>
+:root{color-scheme:dark;--bg:#11191b;--panel:#1b292b;--border:#364b4b;--mint:#83e5b3;--muted:#a9bfbd;--ink:#eef5f2}*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;margin:0}main{max-width:980px;margin:auto;padding:28px 16px 70px}h1{font-size:clamp(24px,4vw,36px);line-height:1.15;margin:12px 0}h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}.panel,article{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;margin-top:16px}.inputs,.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}label{display:block;font-weight:600}input[type=file],input[type=text],textarea{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}input[type=checkbox]{accent-color:var(--mint)}.checks label{margin:8px 0;font-weight:400}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}button{font:inherit;font-weight:650;border:1px solid var(--border);border-radius:10px;padding:11px 15px;background:#283a3b;color:var(--ink);cursor:pointer}button.primary{background:var(--mint);color:#112d22}button:disabled{opacity:.45;cursor:default}progress{width:100%;accent-color:var(--mint)}.crop{width:100%;height:auto;max-height:300px;object-fit:contain;background:#090e0d;border-radius:8px}.result{padding:10px 12px;border:1px solid var(--border);border-radius:9px;min-width:0}.result strong{color:var(--mint)}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}small{color:var(--muted)}a{color:var(--mint)}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}.summary div{border-top:1px solid var(--border);padding:10px 0}.summary b{display:block;font-size:23px}.ref{resize:vertical;min-height:60px}.error{color:#ffb6a5}
+</style>
+<main>
+<a href="szinkron-0927.html">← Élő szinkron 0.9.27</a>
+<h1>Feliratfelismerés – OCR motorteszt</h1>
+<p class="muted">Ugyanaz a kivágott képkocka, több felismerő motor. Nincs fordítás, hanggenerálás vagy API-kredit. A videó és a napló a böngésződben marad; a motorok első alkalommal az internetről töltődnek le.</p>
+<section class="panel">
+<h2>1. Korábbi teszt visszajátszása</h2>
+<div class="inputs">
+<label>Ugyanaz a gameplay-videó<input id="videoFile" type="file" accept="video/*,.mp4,.webm"></label>
+<label>Korábbi teszt JSON-naplója<input id="reportFile" type="file" accept=".json,application/json"></label>
+</div>
+<p class="muted" id="fileStatus">Válaszd ki mindkét fájlt. A napló rögzített képkivágásait és méreteit használjuk.</p>
+<details><summary>Vizsgált időpontok (másodpercben)</summary>
+<label>Üresen hagyva automatikus mintaválasztás<input id="times" type="text" placeholder="pl. 27.65; 34.12; 95.82"></label>
+<small>Az ismert 0.9.27-es tesztből 10 feliratos és 6 üres ellenőrző minta kerül kiválasztásra. Más naplónál egyenletes mintavétel történik. Legfeljebb 32 képkocka.</small></details>
+</section>
+<section class="panel">
+<h2>2. Motorok</h2>
+<div class="checks">
+<label><input type="checkbox" class="engine" value="tiny" checked> PaddleOCR v6 Tiny – eredeti kép</label>
+<label><input type="checkbox" class="engine" value="small" checked> PaddleOCR v6 Small – eredeti kép</label>
+<label><input type="checkbox" class="engine" value="tess6" checked> Tesseract – eredeti kép, szövegblokk</label>
+<label><input type="checkbox" class="engine" value="tess11" checked> Tesseract – kontrasztos kép, szórt szöveg</label>
+</div>
+<div class="buttons"><button class="primary" id="run" disabled>OCR-összehasonlítás indítása</button><button id="stop" disabled>Leállítás</button><button id="export" disabled>Teszteredmény letöltése (JSON)</button></div>
+<p id="status" role="status" aria-live="polite">Várakozás a fájlokra.</p><progress id="progress" max="1" value="0"></progress>
+</section>
+<section class="panel" id="summaryPanel" hidden><h2>3. Összehasonlítás</h2>
+<p class="muted">A korábbi napló nem hibátlan referencia. Az alábbi képeken látható szöveg az irányadó. Igény szerint beírható a helyes angol szöveg; az üres képkocka külön jelölhető. A motorok nyers eredményei láthatók, a szinkronprogram utószűrése nélkül.</p><div id="summary" class="summary"></div></section>
+<div id="items"></div><video id="video" muted playsinline preload="auto" hidden></video>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const V=$("video"), labels={tiny:"Paddle Tiny",small:"Paddle Small",tess6:"Tesseract – eredeti",tess11:"Tesseract – kontraszt"};
+const targetTimes=[27.65,34.12,49.66,61.99,72,80.96,83.84,85.21,95.82,100.19,103.13,105.29,111.43,136.71,138.03,139.22];
+let report=null,url=null,busy=false,cancel=false,output=null,cards=new Map(),seq=0;
+function finite(n){return typeof n==="number"&&Number.isFinite(n)}
+function goodFrame(f){const r=f?.captureRegion,s=f?.ocrInput;return finite(f?.videoSeconds)&&r&&[r.x,r.y,r.w,r.h].every(finite)&&r.x>=0&&r.y>=0&&r.w>0&&r.h>0&&r.x+r.w<=1.00001&&r.y+r.h<=1.00001&&s&&[s.width,s.height].every(n=>Number.isInteger(n)&&n>0&&n<=4096)&&s.width*s.height<=4000000}
+function evenly(list,n){if(list.length<=n)return list;return Array.from({length:n},(_,i)=>list[Math.round(i*(list.length-1)/(n-1))])}
+function pickFrames(r,input=""){
+ const frames=r.frames.filter(goodFrame).filter(f=>f.videoSeconds>=0&&f.videoSeconds<r.video.duration).sort((a,b)=>a.videoSeconds-b.videoSeconds);
+ const nearest=t=>frames.reduce((best,f)=>Math.abs(f.videoSeconds-t)<Math.abs((best?.videoSeconds??Infinity)-t)?f:best,null);
+ let chosen;
+ if(input.trim()){
+  const times=input.trim().split(/[;\s]+/).filter(Boolean).map(x=>Number(x.replace(",",".")));
+  if(times.length>32||times.some(x=>!finite(x)||x<0||x>=r.video.duration))throw Error("Érvénytelen időpont vagy túl sok minta (max. 32).");
+  chosen=times.map(nearest).filter(Boolean);
+ }else if(r.version==="0.9.27"&&Math.abs(r.video.duration-141.74)<.05&&targetTimes.every(t=>frames.some(f=>Math.abs(f.videoSeconds-t)<.011))){
+  chosen=targetTimes.map(nearest);
+ }else{
+  chosen=[...evenly(frames.filter(f=>f.decision==="accepted"),10),...evenly(frames.filter(f=>f.decision==="blank"),6)];
+  if(!chosen.length)chosen=evenly(frames,16);
+ }
+ return [...new Map(chosen.map(f=>[f.videoSeconds,f])).values()].sort((a,b)=>a.videoSeconds-b.videoSeconds);
+}
+function cropCoords(W,H,r){const bound=(n,min,max)=>Math.min(max,Math.max(min,n));const x=bound(Math.round(W*r.x),0,W-1),y=bound(Math.round(H*r.y),0,H-1);return [x,y,bound(Math.round(W*(r.x+r.w)),x+1,W)-x,bound(Math.round(H*(r.y+r.h)),y+1,H)-y]}
+function match(){
+ if(!report||V.readyState<1||!V.videoWidth)return false;
+ return V.videoWidth===report.video.width&&V.videoHeight===report.video.height&&Math.abs(V.duration-report.video.duration)<.5;
+}
+function ready(){
+ const ok=match(), both=report&&V.readyState>=1;
+ $("run").disabled=busy||!ok;
+ $("fileStatus").textContent=ok?"A felbontás és az időtartam egyezik. "+V.videoWidth+" × "+V.videoHeight+" · "+V.duration.toFixed(2)+" mp. "+($("videoFile").files[0]?.name===report.video.name?"A fájlnév is egyezik.":"A fájlnév eltér – ellenőrizd, hogy valóban ugyanaz a videó.") : both?"A videó és a napló felbontása vagy időtartama eltér. Válaszd ki az eredeti videót.":"Válaszd ki a videót és a hozzá tartozó tesztnaplót.";
+}
+$("videoFile").onchange=()=>{if(url)URL.revokeObjectURL(url);url=null;V.removeAttribute("src");V.load();const f=$("videoFile").files[0];if(f){url=URL.createObjectURL(f);V.src=url;V.load()}ready()};
+V.onloadedmetadata=ready;V.onloadeddata=ready;V.onerror=()=>{$("fileStatus").textContent="A videó nem olvasható ebben a böngészőben."; $("run").disabled=true};
+$("reportFile").onchange=async()=>{report=null;const ticket=++seq;try{const f=$("reportFile").files[0];if(!f){ready();return}const r=JSON.parse(await f.text());if(ticket!==seq)return;if(!Array.isArray(r.frames)||!r.frames.some(goodFrame)||!r.video||![r.video.width,r.video.height,r.video.duration].every(finite)||r.video.duration<=0)throw Error("Nincs használható képkivágás vagy videóadat a naplóban.");report=r;ready()}catch(e){if(ticket===seq){$("run").disabled=true;$("fileStatus").textContent=String(e.message||e)}}};
+function canvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+function waitVideo(event,after){return new Promise((resolve,reject)=>{let timer;const clean=()=>{clearTimeout(timer);V.removeEventListener(event,ok);V.removeEventListener("error",bad)};const ok=()=>{clean();resolve()},bad=()=>{clean();reject(Error("Videóolvasási hiba: "+event))};V.addEventListener(event,ok,{once:true});V.addEventListener("error",bad,{once:true});timer=setTimeout(bad,15000);try{after?.()}catch(e){clean();reject(e)}})}
+async function freeze(f){
+ if(V.readyState<2)await waitVideo("loadeddata");
+ if(Math.abs(V.currentTime-f.videoSeconds)>.001||V.seeking)await waitVideo("seeked",()=>{V.currentTime=f.videoSeconds});
+ const c=canvas(f.ocrInput.width,f.ocrInput.height),g=c.getContext("2d",{willReadFrequently:true});
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(V,...cropCoords(V.videoWidth,V.videoHeight,f.captureRegion),0,0,c.width,c.height);return c;
+}
+function contrast(c){const out=canvas(c.width,c.height),g=out.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;let lo=255,hi=0;for(let i=0;i<d.length;i+=4){const y=Math.round(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722);d[i]=y;lo=Math.min(lo,y);hi=Math.max(hi,y)}const threshold=lo+(hi-lo)*.55;for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=d[i]>threshold?255:0;g.putImageData(im,0,0);return out}
+function words(s){return String(s??"").toLowerCase().normalize("NFKD").replace(/’/g,"'").match(/[a-z0-9]+(?:'[a-z0-9]+)?/g)||[]}
+function distance(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=0;i<a.length;i++){const q=[i+1];for(let j=0;j<b.length;j++)q.push(Math.min(q[j]+1,p[j+1]+1,p[j]+Number(a[i]!==b[j])));p=q}return p[b.length]}
+function oldText(f){return (Array.isArray(f.stackRows)?[...f.stackRows].sort((a,b)=>(a.region?.y??0)-(b.region?.y??0)).map(r=>r.text).filter(Boolean).join("\n"):"")||f.raw||""}
+function node(tag,txt){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}
+function makeCard(s,c){
+ const el=node("article"),h=node("h2",s.second.toFixed(2)+" mp · "+(s.decision==="blank"?"napló szerint üres":s.decision==="accepted"?"elfogadott felirat":s.decision));el.append(h);c.className="crop";el.append(c);el.append(node("small",c.width+" × "+c.height+" képpont · rögzített kivágás"));
+ const l=node("label","Helyes szöveg (nem kötelező)"),ref=node("textarea");ref.className="ref";l.append(ref);el.append(l);const blank=node("label"),ch=node("input");ch.type="checkbox";blank.append(ch,document.createTextNode(" A képen tényleg nincs felirat"));el.append(blank);
+ ref.oninput=()=>{s.reference=ref.value;s.referenceBlank=false;ch.checked=false;summarize()};ch.onchange=()=>{s.referenceBlank=ch.checked;if(ch.checked){ref.value="";s.reference=""}summarize()};
+ const res=node("div");res.className="results";el.append(res);$("items").append(el);cards.set(s.second,res);drawResult(s,"old",{text:s.prior.raw,ms:null});
+}
+function drawResult(s,k,v){const target=cards.get(s.second),box=node("div");box.className="result";box.append(node("strong",k==="old"?"Korábbi napló":labels[k]),node("pre",v.error?"Hiba: "+v.error:v.text||"∅ – nincs szöveg"));if(finite(v.ms))box.append(node("small",Math.round(v.ms)+" ms"));if(v.error)box.classList.add("error");target.append(box)}
+function summarize(){
+ if(!output)return;const box=$("summary");box.replaceChildren();for(const k of output.engines){const rows=output.samples.filter(s=>s.results[k]&&!s.results[k].error),ts=rows.map(s=>s.results[k].ms).filter(finite),blank=rows.filter(s=>s.referenceBlank),refs=rows.filter(s=>!s.referenceBlank&&words(s.reference).length),err=refs.reduce((v,s)=>v+distance(words(s.reference),words(s.results[k].text)),0),wc=refs.reduce((v,s)=>v+words(s.reference).length,0);const d=node("div");d.append(node("small",labels[k]),node("b",rows.length+"/"+output.samples.length+" minta"),node("small",ts.length?"Átlag: "+Math.round(ts.reduce((a,b)=>a+b,0)/ts.length)+" ms":"Nincs mérés"));if(wc)d.append(node("p","Szóhiba: "+err+" / "+wc));if(blank.length)d.append(node("p","Üres képen jel: "+blank.filter(s=>s.results[k].text.trim()).length+" / "+blank.length));box.append(d)}
+}
+async function loadTess(){if(window.Tesseract)return;await new Promise((resolve,reject)=>{const s=node("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=resolve;s.onerror=()=>{s.remove();reject(Error("A Tesseract könyvtár nem tölthető be."))};document.head.append(s)})}
+async function paddle(k){const {PaddleOCR}=await import("https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm");const cfg=k==="small"?{lang:"en",ocrVersion:"PP-OCRv6"}:{textDetectionModelName:"PP-OCRv6_tiny_det",textRecognitionModelName:"PP-OCRv6_tiny_rec"};const model=await PaddleOCR.create({...cfg,textDetectionBatchSize:1,textRecognitionBatchSize:4,ortOptions:{backend:"auto",numThreads:1,simd:true}});return{close:()=>model.dispose(),async read(c){const [r]=await model.predict(c,{textDetLimitSideLen:1536,textDetLimitType:"max",textDetMaxSideLimit:2048,textDetThresh:.3,textDetBoxThresh:.5,textDetUnclipRatio:1.55,textRecScoreThresh:.35});const lines=(r?.items||[]).map(i=>({text:String(i.text||""),score:Number(i.score),poly:i.poly}));return{text:lines.map(l=>l.text).filter(Boolean).join("\n"),lines}}}}
+async function tess(k){await loadTess();const w=await window.Tesseract.createWorker("eng",1,{logger:m=>{if(m.status&&busy&&m.status!=="recognizing text")$("status").textContent=labels[k]+": "+m.status}});try{await w.setParameters({tessedit_pageseg_mode:k==="tess6"?"6":"11",preserve_interword_spaces:"0"})}catch(e){await w.terminate();throw e}return{close:()=>w.terminate(),async read(c){const {data}=await w.recognize(k==="tess11"?contrast(c):c);return{text:String(data.text||"").trim(),confidence:data.confidence}}}}
+$("run").onclick=async()=>{
+ if(busy||!match())return;const engines=[...document.querySelectorAll(".engine:checked")].map(e=>e.value);let frames;
+ try{frames=pickFrames(report,$("times").value);if(!frames.length||!engines.length)throw Error("Válassz mintát és legalább egy motort.")}catch(e){$("status").textContent=e.message;return}
+ busy=true;cancel=false;V.pause();$("run").disabled=true;$("stop").disabled=false;$("export").disabled=true;for(const e of document.querySelectorAll("input:not(.ref)"))e.disabled=true;
+ $("items").replaceChildren();cards.clear();$("summaryPanel").hidden=false;
+ output={version:"ocr-motor-teszt-0.1",sourceVersion:report.version,video:{name:$("videoFile").files[0]?.name,width:V.videoWidth,height:V.videoHeight,duration:V.duration},engines,samples:[],apiRequests:0,limitations:"A napló kerekített időpontjai alapján újra kivágott képkockák; a jelen futásban azonos forráskép minden motorhoz. Nyers OCR, utószűrés nélkül. Referencia csak kézzel ellenőrizve."};let done=0;const max=frames.length*(engines.length+1);$("progress").max=max;$("progress").value=0;
+ try{
+  const pictures=[];for(const f of frames){if(cancel)break;$("status").textContent="Képkocka rögzítése: "+f.videoSeconds.toFixed(2)+" mp";const c=await freeze(f);const s={second:f.videoSeconds,decision:f.decision,region:f.captureRegion,input:f.ocrInput,prior:{raw:oldText(f),selected:f.raw,confidence:f.confidence},reference:"",referenceBlank:false,results:{}};output.samples.push(s);pictures.push(c);makeCard(s,c);$("progress").value=++done}
+  for(const k of engines){if(cancel)break;let engine;try{$("status").textContent=labels[k]+" – betöltés…";engine=await (k.startsWith("tess")?tess(k):paddle(k));for(let i=0;i<pictures.length;i++){if(cancel)break;const s=output.samples[i];$("status").textContent=labels[k]+" · "+(i+1)+"/"+pictures.length;try{const t=performance.now(),res=await engine.read(pictures[i]);s.results[k]={...res,ms:performance.now()-t}}catch(e){s.results[k]={error:String(e.message||e)}}drawResult(s,k,s.results[k]);$("progress").value=++done;summarize()}}catch(e){for(const s of output.samples){s.results[k]={error:String(e.message||e)};drawResult(s,k,s.results[k]);$("progress").value=++done}}finally{if(engine)try{await engine.close()}catch(e){console.warn(e)}}}
+  $("status").textContent=cancel?"Leállítva. A részleges eredmény letölthető.":"A teszt befejeződött. Ellenőrizd a motoronkénti eredményeket, majd töltsd le a JSON-t.";
+ }catch(e){$("status").textContent="A teszt megszakadt: "+String(e.message||e)}finally{busy=false;output.cancelled=cancel;output.finishedAt=new Date().toISOString();for(const e of document.querySelectorAll("input"))e.disabled=false;$("stop").disabled=true;$("export").disabled=!output.samples.length;ready();summarize()}
+};
+$("stop").onclick=()=>{cancel=true;$("stop").disabled=true;$("status").textContent="Leállítás a folyamatban lévő művelet után…"};
+$("export").onclick=()=>{if(!output)return;const u=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:"application/json"})),a=node("a");a.href=u;a.download="ocr-motor-teszt-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+</script>
+</html>
